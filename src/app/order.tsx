@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Linking, ScrollView, TextInput, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../components/Icon';
@@ -43,18 +44,30 @@ export default function OrderScreen() {
 
   if (step === 'sent') {
     return (
-      <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top + 64, paddingHorizontal: space.lg, paddingBottom: bottomPad }}>
-        <Animated.View style={{ flex: 1, animationName: { from: { opacity: 0, transform: [{ translateY: 8 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } }, animationDuration: duration.enter, animationTimingFunction: CSS_EASE_OUT }}>
-          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: color.olive, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="check" size={32} color={color.paper} strokeWidth={2.4} />
-          </View>
-          <T v="display" style={{ marginTop: space.xl }}>
-            Order placed
-          </T>
-          <T v="body" style={{ marginTop: space.sm, color: color.inkSoft }}>
-            {place.name} · {mode === 'pickup' ? 'Pickup in about 20 minutes' : 'Delivery in about 35 minutes'}
-          </T>
-          <View style={{ marginTop: space.xxl, gap: space.lg }}>
+      <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top + space.xxl, paddingBottom: bottomPad }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.lg }}>
+          <Animated.View style={{ animationName: { from: { opacity: 0, transform: [{ translateY: 8 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } }, animationDuration: duration.enter, animationTimingFunction: CSS_EASE_OUT }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: color.olive, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="check" size={22} color={color.paper} strokeWidth={2.4} />
+              </View>
+              <T v="display">Order placed</T>
+            </View>
+            <T v="body" style={{ marginTop: space.sm, color: color.inkSoft }}>
+              {place.name} · {mode === 'pickup' ? 'Pickup in about 20 minutes' : 'Delivery in about 35 minutes'}
+            </T>
+          </Animated.View>
+
+          {/* The receipt prints out of the slot, so you can check what you ordered. */}
+          <Receipt
+            place={place.name}
+            mode={mode}
+            lines={lines.map((l) => ({ qty: l.qty, name: l.name, amount: l.price * l.qty }))}
+            totals={t}
+            note={note.trim()}
+          />
+
+          <View style={{ marginTop: space.xl, gap: space.md }}>
             {['Sent to the restaurant', 'Being made', mode === 'pickup' ? 'Ready for pickup' : 'On the way'].map((s, i) => (
               <View key={s} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
                 <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: i === 0 ? color.olive : 'transparent', borderWidth: i === 0 ? 0 : 1.5, borderColor: color.lineStrong }} />
@@ -64,11 +77,13 @@ export default function OrderScreen() {
               </View>
             ))}
           </View>
-          <View style={{ marginTop: space.xxl, padding: space.md, borderRadius: radius.md, backgroundColor: color.sunken }}>
+          <View style={{ marginTop: space.xl, padding: space.md, borderRadius: radius.md, backgroundColor: color.sunken }}>
             <T v="small">This is a demo order. Nothing was charged and nothing was sent to {place.name}.</T>
           </View>
-        </Animated.View>
-        <Button label="Done" onPress={back} />
+        </ScrollView>
+        <View style={{ paddingHorizontal: space.lg, paddingTop: space.md }}>
+          <Button label="Done" onPress={back} />
+        </View>
       </View>
     );
   }
@@ -236,5 +251,117 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
         {value}
       </T>
     </View>
+  );
+}
+
+/**
+ * The order as a printed receipt. A dark slot sits on top; the paper feeds down out of it
+ * once, then stays. With reduced motion it simply fades in.
+ */
+function Receipt({
+  place,
+  mode,
+  lines,
+  totals,
+  note,
+}: {
+  place: string;
+  mode: Mode;
+  lines: { qty: number; name: string; amount: number }[];
+  totals: { subtotal: number; service: number; delivery: number; total: number };
+  note: string;
+}) {
+  const reduced = useReducedMotion();
+  const [h, setH] = useState(0);
+  const when = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const Mono = ({ children, bold, right }: { children: ReactNode; bold?: boolean; right?: boolean }) => (
+    <T style={{ fontFamily: bold ? font.monoBold : font.mono, fontSize: 13, lineHeight: 19, color: color.ink, textAlign: right ? 'right' : 'left' }}>{children}</T>
+  );
+  const Row = ({ l, r, bold }: { l: string; r: string; bold?: boolean }) => (
+    <View style={{ flexDirection: 'row', gap: space.sm }}>
+      <View style={{ flex: 1 }}>
+        <Mono bold={bold}>{l}</Mono>
+      </View>
+      <Mono bold={bold} right>
+        {r}
+      </Mono>
+    </View>
+  );
+  const Dash = () => <View style={{ borderTopWidth: 1, borderStyle: 'dashed', borderColor: color.lineStrong, marginVertical: space.md }} />;
+
+  const paper = (
+    <View style={{ backgroundColor: color.white, borderLeftWidth: 1, borderRightWidth: 1, borderColor: color.line, paddingHorizontal: space.lg, paddingTop: space.lg }}>
+      <View style={{ alignItems: 'center' }}>
+        <Mono bold>SUFRA</Mono>
+        <Mono>{place.toUpperCase()}</Mono>
+        <Mono>
+          {when} · {mode === 'pickup' ? 'PICKUP' : 'DELIVERY'}
+        </Mono>
+      </View>
+      <Dash />
+      <View style={{ gap: 2 }}>
+        {lines.map((l) => (
+          <Row key={l.name} l={`${l.qty}× ${l.name}`} r={money(l.amount)} />
+        ))}
+      </View>
+      {note ? (
+        <View style={{ marginTop: space.sm }}>
+          <Mono>NOTE: {note}</Mono>
+        </View>
+      ) : null}
+      <Dash />
+      <Row l="Subtotal" r={money(totals.subtotal)} />
+      <Row l="Service" r={money(totals.service)} />
+      {mode === 'delivery' && <Row l="Delivery" r={money(totals.delivery)} />}
+      <View style={{ marginTop: space.xs }}>
+        <Row l="TOTAL" r={money(totals.total)} bold />
+      </View>
+      <Dash />
+      <View style={{ alignItems: 'center', paddingBottom: space.sm }}>
+        <Mono>DEMO ORDER · NOT CHARGED</Mono>
+      </View>
+    </View>
+  );
+
+  return (
+    <View style={{ marginTop: space.xl }}>
+      {/* The printer's slot. */}
+      <View style={{ height: 10, borderRadius: 5, backgroundColor: color.ink }} />
+      <View style={{ marginHorizontal: space.md, marginTop: -4, overflow: 'hidden' }}>
+        {h === 0 ? (
+          <View style={{ opacity: 0 }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+            {paper}
+          </View>
+        ) : (
+          <Animated.View
+            style={{
+              animationName: reduced
+                ? { from: { opacity: 0 }, to: { opacity: 1 } }
+                : { from: { transform: [{ translateY: -h }] }, to: { transform: [{ translateY: 0 }] } },
+              animationDuration: reduced ? duration.enter : Math.min(1400, 500 + h * 1.6),
+              animationDelay: reduced ? 0 : 300,
+              animationTimingFunction: CSS_EASE_OUT,
+              animationFillMode: 'backwards',
+            }}
+          >
+            {paper}
+            <Zigzag />
+          </Animated.View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** The torn edge at the bottom of the receipt. */
+function Zigzag() {
+  const W = 400;
+  const tooth = 12;
+  let d = `M0 0 L${W} 0 `;
+  for (let x = W; x > 0; x -= tooth) d += `L${x - tooth / 2} 8 L${x - tooth} 0 `;
+  return (
+    <Svg width="100%" height={8} viewBox={`0 0 ${W} 8`} preserveAspectRatio="none">
+      <Path d={d + 'Z'} fill={color.white} stroke={color.line} strokeWidth={1} />
+    </Svg>
   );
 }

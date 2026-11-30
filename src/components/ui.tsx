@@ -185,11 +185,15 @@ export function Segmented<K extends string>({
   options,
   value,
   onChange,
+  size = 'md',
 }: {
   options: { key: K; label: string }[];
   value: K;
   onChange: (k: K) => void;
+  /** `sm`: a quieter row of rust text options (Explore's "Near" row). */
+  size?: 'md' | 'sm';
 }) {
+  const sm = size === 'sm';
   const reduced = useReducedMotion();
   const [rowW, setRowW] = useState(0);
   const [cells, setCells] = useState<Record<string, { x: number; w: number }>>({});
@@ -202,18 +206,18 @@ export function Segmented<K extends string>({
   const at = cells[value];
   const lag = reduced ? 0 : 60;
   return (
-    <View style={{ flexDirection: 'row', gap: space.xxl }} onLayout={(e) => setRowW(e.nativeEvent.layout.width)} accessibilityRole="tablist">
+    <View style={{ flexDirection: 'row', gap: sm ? space.lg : space.xxl }} onLayout={(e) => setRowW(e.nativeEvent.layout.width)} accessibilityRole="tablist">
       {options.map((o) => {
         const on = o.key === value;
         return (
           <View key={o.key} onLayout={(e) => { const { x, width } = e.nativeEvent.layout; setCells((c) => ({ ...c, [o.key]: { x, w: width } })); }}>
             <Tap onPress={() => onChange(o.key)} haptic accessibilityLabel={o.label}>
-              <View style={{ height: 44, justifyContent: 'center' }}>
+              <View style={{ height: sm ? 36 : 44, justifyContent: 'center' }}>
                 <Animated.Text
                   style={{
-                    fontFamily: font.bold,
-                    fontSize: 15,
-                    color: on ? color.ink : color.inkSoft,
+                    fontFamily: sm ? font.semibold : font.bold,
+                    fontSize: sm ? 14 : 15,
+                    color: on ? (sm ? color.maroon : color.ink) : color.inkSoft,
                     transitionProperty: 'color',
                     transitionDuration: duration.select,
                     transitionTimingFunction: CSS_EASE_OUT,
@@ -231,10 +235,10 @@ export function Segmented<K extends string>({
           pointerEvents="none"
           style={{
             position: 'absolute',
-            bottom: -1,
+            bottom: sm ? 4 : -1,
             height: 2,
             borderRadius: 1,
-            backgroundColor: color.ink,
+            backgroundColor: sm ? color.maroon : color.ink,
             left: at.x,
             right: rowW - at.x - at.w,
             transitionProperty: ['left', 'right'],

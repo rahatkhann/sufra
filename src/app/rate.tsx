@@ -13,8 +13,9 @@ import { Icon } from '../components/Icon';
 import { Ticker } from '../components/motion';
 import { PlaceRow } from '../components/PlaceRow';
 import { ScoreSlider } from '../components/ScoreSlider';
+import { useToast } from '../components/Toast';
 import { Button, Divider, T, Tap } from '../components/ui';
-import { matchesQuery, useStore } from '../data/store';
+import { matchesQuery, rankOf, useStore } from '../data/store';
 import { CSS_EASE_OUT, blur, duration } from '../motion';
 import { color, font, radius, space } from '../theme';
 
@@ -31,6 +32,7 @@ export default function Rate() {
   const params = useLocalSearchParams<{ id?: string }>();
   const insets = useSafeAreaInsets();
   const { restaurants, restaurant, rate, ratings, me } = useStore();
+  const toast = useToast();
   const [placeId, setPlaceId] = useState<string | undefined>(params.id);
   const existing = placeId ? ratings.find((r) => r.userId === me.id && r.restaurantId === placeId) : undefined;
 
@@ -50,7 +52,16 @@ export default function Rate() {
   const submit = () => {
     if (!placeId || score == null) return;
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    rate({ restaurantId: placeId, score, dish: dish.trim() || undefined, review: review.trim() || undefined, photoUri: photo });
+    const posted = rate({ restaurantId: placeId, score, dish: dish.trim() || undefined, review: review.trim() || undefined, photoUri: photo });
+    // Confirm it landed, and where it sits in your list, as the sheet closes.
+    const rank = rankOf([posted, ...ratings.filter((r) => !(r.userId === me.id && r.restaurantId === placeId))], me.id, placeId);
+    const name = restaurant(placeId).name;
+    toast({
+      score,
+      title: existing ? 'Rating updated' : 'Posted to your friends',
+      sub: rank ? `${name} · #${rank.rank} of your ${rank.total}` : name,
+      onPress: () => router.push(`/post/${posted.id}`),
+    });
     router.back();
   };
 

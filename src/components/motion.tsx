@@ -153,12 +153,15 @@ export function Presence({
   style,
   origin = 'top right',
   ms = 220,
+  rise = -6,
 }: {
   show: boolean;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   origin?: string;
   ms?: number;
+  /** Where it comes from: negative drops down from above, positive rises from below. */
+  rise?: number;
 }) {
   const reduced = useReducedMotion();
   const [mounted, setMounted] = useState(show);
@@ -170,7 +173,7 @@ export function Presence({
     }
   }, [show]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!mounted) return null;
-  const hidden = { opacity: 0, transform: [{ scale: reduced ? 1 : 0.9 }, { translateY: reduced ? 0 : -6 }], ...blur(reduced ? 0 : 8) };
+  const hidden = { opacity: 0, transform: [{ scale: reduced ? 1 : 0.9 }, { translateY: reduced ? 0 : rise }], ...blur(reduced ? 0 : 8) };
   const shown = { opacity: 1, transform: [{ scale: 1 }, { translateY: 0 }], ...blur(0) };
   return (
     <Animated.View

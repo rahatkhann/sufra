@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/Icon';
 import { PlaceRow } from '../../components/PlaceRow';
 import { PlacesMap } from '../../components/PlacesMap';
-import { Chip, Divider, T, Tap, dot, priceLabel } from '../../components/ui';
+import { Chip, Divider, Segmented, T, Tap, dot, priceLabel } from '../../components/ui';
 import { ANCHORS, type Anchor, fmtMiles, matchedDish, matchesFilters, matchesQuery, milesFrom, useStore } from '../../data/store';
 import type { HalalFilter } from '../../data/types';
 import { usePrefs } from '../../data/usePrefs';
@@ -141,16 +141,15 @@ export default function Explore() {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.lg, alignItems: 'center' }}>
         <T v="eyebrow">Near</T>
-        {ANCHORS.map((a) => {
-          const on = a.key === anchor.key;
-          return (
-            <Tap key={a.key} haptic onPress={() => { setAnchor(a); setLimit(PAGE); }}>
-              <T v="small" style={{ color: on ? color.maroon : color.inkSoft, fontFamily: on ? font.semibold : font.medium, textDecorationLine: on ? 'underline' : 'none' }}>
-                {a.label}
-              </T>
-            </Tap>
-          );
-        })}
+        <Segmented
+          size="sm"
+          options={ANCHORS.map((a) => ({ key: a.key, label: a.label }))}
+          value={anchor.key}
+          onChange={(k) => {
+            setAnchor(ANCHORS.find((a) => a.key === k) ?? ANCHORS[0]);
+            setLimit(PAGE);
+          }}
+        />
       </ScrollView>
 
       {openNow && (

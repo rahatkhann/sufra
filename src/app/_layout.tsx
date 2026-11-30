@@ -13,6 +13,7 @@ import { StatusBar } from "expo-status-bar";
 import { Platform, View, useWindowDimensions } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { ToastProvider } from "../components/Toast";
 import { StoreProvider } from "../data/store";
 import { APP_MAX_WIDTH } from "../layout";
 import { color } from "../theme";
@@ -64,22 +65,24 @@ export default function RootLayout() {
               },
             ]}
           >
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: color.paper },
-              }}
-            >
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="restaurant/[id]" />
-              <Stack.Screen name="user/[id]" />
-              <Stack.Screen name="post/[id]" />
-              <Stack.Screen name="welcome" options={{ animation: "fade" }} />
-              <Stack.Screen name="order" />
-              <Stack.Screen name="friends" />
-              <Stack.Screen name="rate" options={{ presentation: "modal" }} />
-              <Stack.Screen name="recap" options={{ presentation: "fullScreenModal", animation: "fade" }} />
-            </Stack>
+            <ToastProvider>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: color.paper },
+                }}
+              >
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="restaurant/[id]" />
+                <Stack.Screen name="user/[id]" />
+                <Stack.Screen name="post/[id]" />
+                <Stack.Screen name="welcome" options={{ animation: "fade" }} />
+                <Stack.Screen name="order" />
+                <Stack.Screen name="friends" />
+                <Stack.Screen name="rate" options={{ presentation: "modal" }} />
+                <Stack.Screen name="recap" options={{ presentation: "fullScreenModal", animation: "fade" }} />
+              </Stack>
+            </ToastProvider>
           </View>
         </View>
       </StoreProvider>

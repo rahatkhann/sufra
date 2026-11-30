@@ -98,7 +98,10 @@ feedback or explain a change. If it can't name one of those, it doesn't ship.
 | Like, save to want-to-try | tens a day | Icon pops 0.6 → 1.22 → 1 in 360ms (`Pop`); the like count rolls (`Ticker`). Selection haptic. |
 | Changing numbers (scores, counts) | tens a day | Digits roll to the new value (`Ticker`), 420ms + 40ms per column, `CSS_SETTLE`. First render never animates. |
 | Score slider (rate sheet) | a few a week | Thumb follows the finger 1:1, springs to the nearest half step on release (`SPRING`). Bubble rides above the thumb while dragging. One haptic per step. |
-| Popovers (bell, menu) | a few a day | Grow out of the button's corner (`Presence`): scale 0.9 → 1, blur 8 → 0, 220ms; shrink back on close. |
+| Popovers (bell, menu) | a few a day | Grow out of the button's corner (`Presence`): scale 0.9 → 1, blur 8 → 0, 220ms; shrink back on close. The menu icon turns into a close mark while open. |
+| Restaurant page scroll | tens a day | Once the photo header scrolls away, a compact bar (back, name, save) fades and slides down 8px, 240ms. Hidden and not tappable while the header is on screen. |
+| Rating posted | a few a week | A toast pill rises above the tab bar: score, "Posted to your friends", place and its rank in your list. Leaves after 3.2s; tap opens the post. |
+| Order placed | rarely | The receipt feeds down out of a slot once (~0.9s), so you can check what you ordered. Fades in with reduced motion. |
 | Question title | a few times | Words sharpen in one by one (`BlurWords`), 35ms apart. |
 | First-open intro | once | Wordmark blurs in and holds, star lattice and rust-to-saffron bloom rise behind it, then the title arrives word by word (~2.6s). The one moment allowed past 300ms. |
 | Rating saved | a few a week | "You" score enters: opacity 0 → 1, scale 0.92 → 1, 240ms, `EASE_OUT`. Success haptic. |

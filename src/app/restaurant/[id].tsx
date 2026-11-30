@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, Platform, ScrollView, Share, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HalalPanel, StandardBanner } from '../../components/Halal';
@@ -13,6 +14,7 @@ import { fmtMiles, milesFrom, rankOf, tasteMatch, timeAgo, useStore } from '../.
 import type { Rating } from '../../data/types';
 import { usePrefs } from '../../data/usePrefs';
 import { useAppWidth } from '../../layout';
+import { CSS_EASE_OUT, duration } from '../../motion';
 import { color, font, PAD, radius, space } from '../../theme';
 
 const GALLERY_H = 300;
@@ -28,6 +30,13 @@ export default function RestaurantScreen() {
   const { answered, check } = usePrefs();
   const [index, setIndex] = useState(0);
   const [allFriends, setAllFriends] = useState(false);
+  // Once the photo header has scrolled away, a compact bar takes over its buttons.
+  const [collapsed, setCollapsed] = useState(false);
+  const onPageScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const past = e.nativeEvent.contentOffset.y > GALLERY_H - 68; // the bar arrives as the photos leave
+    if (past !== collapsed) setCollapsed(past);
+  };
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const { mine, friends, community } = useMemo(() => {
     const all = ratings.filter((r) => r.restaurantId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -54,7 +63,7 @@ export default function RestaurantScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xxxl }}>
+      <ScrollView onScroll={onPageScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: insets.bottom + space.xxxl }}>
         {/* 1. Gallery of public photos */}
         <View style={{ height: GALLERY_H + insets.top, backgroundColor: color.photo }}>
           {gallery.photos.length > 0 ? (
@@ -72,7 +81,7 @@ export default function RestaurantScreen() {
             </View>
           )}
           <View style={{ position: 'absolute', top: insets.top + space.sm, left: PAD, right: PAD, flexDirection: 'row' }}>
-            <Circle icon="chevronLeft" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+            <Circle icon="chevronLeft" label="Back" onPress={back} />
             <View style={{ flex: 1 }} />
             <Circle icon="share" label="Share" onPress={share} />
             <View style={{ width: space.sm }} />
@@ -170,6 +179,44 @@ export default function RestaurantScreen() {
           Ratings and reviews in this build are demo content, not real customer reviews.
         </T>
       </ScrollView>
+
+      {/* Compact top bar: slides down once the photo header is gone, so back, the name and
+          save are always in reach. Hidden (and not tappable) while the header is on screen. */}
+      <Animated.View
+        pointerEvents={collapsed ? 'auto' : 'none'}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 0,
+          paddingTop: insets.top,
+          height: insets.top + 56,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          paddingHorizontal: space.sm,
+          backgroundColor: color.white,
+          borderBottomWidth: 1,
+          borderBottomColor: color.line,
+          opacity: collapsed ? 1 : 0,
+          transform: [{ translateY: collapsed ? 0 : -8 }],
+          transitionProperty: ['opacity', 'transform'],
+          transitionDuration: [duration.select, duration.enter],
+          transitionTimingFunction: CSS_EASE_OUT,
+        }}
+      >
+        <Tap onPress={back} accessibilityLabel="Back" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="chevronLeft" size={24} />
+        </Tap>
+        <T numberOfLines={1} style={{ flex: 1, fontFamily: font.bold, fontSize: 17, textAlign: 'center' }}>
+          {place.name}
+        </T>
+        <Tap onPress={() => toggleWant(id)} accessibilityLabel={saved ? 'Saved' : 'Save'} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Pop trigger={saved}>
+            <Icon name={saved ? 'bookmarkFill' : 'bookmark'} size={20} color={color.ink} />
+          </Pop>
+        </Tap>
+      </Animated.View>
     </View>
   );
 }

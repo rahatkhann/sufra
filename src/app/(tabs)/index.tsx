@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FeedCard } from '../../components/FeedCard';
@@ -11,6 +12,7 @@ import { Photo, T, Tap } from '../../components/ui';
 import { Wordmark } from '../../components/Wordmark';
 import { useStore } from '../../data/store';
 import { useMyRecap } from '../../data/useRecap';
+import { CSS_EASE_OUT, duration } from '../../motion';
 import { color, font, PAD, radius, space } from '../../theme';
 
 type Scope = 'friends' | 'everyone';
@@ -91,8 +93,9 @@ export default function Feed() {
                   </View>
                 )}
               </Tap>
-              <Tap onPress={() => toggle('menu')} accessibilityLabel="Menu" style={{ width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="menu" size={22} color={color.ink} strokeWidth={1.6} />
+              <Tap onPress={() => toggle('menu')} accessibilityLabel={panel === 'menu' ? 'Close menu' : 'Menu'} style={{ width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' }}>
+                {/* The three lines turn into a close mark while the menu is open, so it reads as the way out. */}
+                <MorphIcon from="menu" to="close" on={panel === 'menu'} />
               </Tap>
             </View>
 
@@ -167,6 +170,28 @@ export default function Feed() {
           {recap && <MenuItem label={`Your ${recap.monthName} recap`} go={() => { setPanel(null); router.push('/recap'); }} />}
           <MenuItem label="Profile" go={() => { setPanel(null); router.push('/me'); }} />
       </Popover>
+    </View>
+  );
+}
+
+function MorphIcon({ from, to, on }: { from: IconName; to: IconName; on: boolean }) {
+  const layer = (show: boolean, turn: number) =>
+    ({
+      position: 'absolute',
+      opacity: show ? 1 : 0,
+      transform: [{ rotate: `${show ? 0 : turn}deg` }, { scale: show ? 1 : 0.6 }],
+      transitionProperty: ['opacity', 'transform'],
+      transitionDuration: [duration.select, duration.enter],
+      transitionTimingFunction: CSS_EASE_OUT,
+    }) as const;
+  return (
+    <View style={{ width: 22, height: 22, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View style={layer(!on, 90)}>
+        <Icon name={from} size={22} color={color.ink} strokeWidth={1.6} />
+      </Animated.View>
+      <Animated.View style={layer(on, -90)}>
+        <Icon name={to} size={22} color={color.ink} strokeWidth={1.6} />
+      </Animated.View>
     </View>
   );
 }
