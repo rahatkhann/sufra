@@ -3,10 +3,10 @@ import { ScrollView, View } from 'react-native';
 
 import { fmtMiles, milesFrom, rankOf, timeAgo, useStore } from '../data/store';
 import type { Rating } from '../data/types';
-import { duration } from '../motion';
 import { color, font, PAD, radius, space } from '../theme';
 import { Icon } from './Icon';
-import { Avatar, Photo, Reveal, Score, T, Tap } from './ui';
+import { Pop, Ticker } from './motion';
+import { Avatar, Photo, Score, T, Tap } from './ui';
 
 const SQUARE = 122;
 
@@ -83,10 +83,11 @@ export function FeedCard({ rating }: { rating: Rating; showArt?: boolean }) {
 
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.sm, marginLeft: -10 }}>
         <Tap haptic onPress={() => toggleLike(rating.id)} accessibilityLabel={liked ? 'Unlike' : 'Like'} style={{ minWidth: 44, height: 44, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-          <Reveal trigger={liked} fromScale={0.85} fade={false} ms={duration.select}>
-            <Icon name={liked ? 'heartFill' : 'heart'} size={19} color={liked ? color.ink : color.inkSoft} />
-          </Reveal>
-          <T style={{ fontFamily: font.medium, fontSize: 13, color: color.inkSoft }}>{rating.likes.length}</T>
+          {/* The heart pops when you like it; the count rolls to its new number. */}
+          <Pop trigger={liked}>
+            <Icon name={liked ? 'heartFill' : 'heart'} size={19} color={liked ? color.maroon : color.inkSoft} />
+          </Pop>
+          <Ticker value={String(rating.likes.length)} style={{ fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: liked ? color.maroon : color.inkSoft }} />
         </Tap>
         <Tap onPress={() => router.push(`/post/${rating.id}`)} accessibilityLabel="Comments" style={{ minWidth: 44, height: 44, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
           <Icon name="comment" size={19} color={color.inkSoft} />
@@ -101,7 +102,9 @@ export function FeedCard({ rating }: { rating: Rating; showArt?: boolean }) {
             accessibilityLabel={saved ? 'Saved to want to try' : 'Want to try'}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 34, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: color.lineStrong }}
           >
-            <Icon name={saved ? 'bookmarkFill' : 'bookmark'} size={15} color={color.ink} />
+            <Pop trigger={saved}>
+              <Icon name={saved ? 'bookmarkFill' : 'bookmark'} size={15} color={color.ink} />
+            </Pop>
             <T style={{ fontFamily: font.semibold, fontSize: 13 }}>{saved ? 'Saved' : 'Want to try'}</T>
           </Tap>
         )}

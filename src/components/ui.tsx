@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Platform, Pressable, Text as RNText, StyleSheet, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 
@@ -9,7 +9,7 @@ import type { User } from '../data/types';
 import { Icon } from './Icon';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-import { CSS_EASE_OUT, duration, PRESS_SCALE } from '../motion';
+import { CSS_EASE_OUT, CSS_SETTLE, duration, PRESS_SCALE } from '../motion';
 
 // ── Type ───────────────────────────────────────────────────────────────────
 
@@ -177,7 +177,9 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
   );
 }
 
-// ── Underlined segmented control (Friends / Everyone) ──────────────────────
+// ── Underlined tabs (Been / Want to try / Leaderboard) ─────────────────────
+// The underline slides to the tab you picked. Its leading edge leaves first and the trailing
+// edge follows, so it stretches across the gap and settles, instead of jumping.
 
 export function Segmented<K extends string>({
   options,
@@ -188,18 +190,60 @@ export function Segmented<K extends string>({
   value: K;
   onChange: (k: K) => void;
 }) {
+  const reduced = useReducedMotion();
+  const [rowW, setRowW] = useState(0);
+  const [cells, setCells] = useState<Record<string, { x: number; w: number }>>({});
+  const index = Math.max(0, options.findIndex((o) => o.key === value));
+  const prev = useRef(index);
+  const goingRight = index >= prev.current;
+  useEffect(() => {
+    prev.current = index;
+  }, [index]);
+  const at = cells[value];
+  const lag = reduced ? 0 : 60;
   return (
-    <View style={{ flexDirection: 'row', gap: space.xxl }}>
+    <View style={{ flexDirection: 'row', gap: space.xxl }} onLayout={(e) => setRowW(e.nativeEvent.layout.width)} accessibilityRole="tablist">
       {options.map((o) => {
         const on = o.key === value;
         return (
-          <Tap key={o.key} onPress={() => onChange(o.key)} haptic accessibilityLabel={o.label}>
-            <View style={{ height: 44, justifyContent: 'center', marginBottom: -1, borderBottomWidth: 2, borderBottomColor: on ? color.ink : 'transparent' }}>
-              <RNText style={{ fontFamily: on ? font.bold : font.medium, fontSize: 15, color: on ? color.ink : color.inkSoft }}>{o.label}</RNText>
-            </View>
-          </Tap>
+          <View key={o.key} onLayout={(e) => { const { x, width } = e.nativeEvent.layout; setCells((c) => ({ ...c, [o.key]: { x, w: width } })); }}>
+            <Tap onPress={() => onChange(o.key)} haptic accessibilityLabel={o.label}>
+              <View style={{ height: 44, justifyContent: 'center' }}>
+                <Animated.Text
+                  style={{
+                    fontFamily: font.bold,
+                    fontSize: 15,
+                    color: on ? color.ink : color.inkSoft,
+                    transitionProperty: 'color',
+                    transitionDuration: duration.select,
+                    transitionTimingFunction: CSS_EASE_OUT,
+                  }}
+                >
+                  {o.label}
+                </Animated.Text>
+              </View>
+            </Tap>
+          </View>
         );
       })}
+      {at && rowW > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            bottom: -1,
+            height: 2,
+            borderRadius: 1,
+            backgroundColor: color.ink,
+            left: at.x,
+            right: rowW - at.x - at.w,
+            transitionProperty: ['left', 'right'],
+            transitionDuration: reduced ? [0, 0] : [duration.slide, duration.slide],
+            transitionDelay: goingRight ? [lag, 0] : [0, lag],
+            transitionTimingFunction: CSS_SETTLE,
+          }}
+        />
+      )}
     </View>
   );
 }

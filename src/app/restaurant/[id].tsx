@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HalalPanel, StandardBanner } from '../../components/Halal';
 import { Icon, type IconName } from '../../components/Icon';
 import { SectionHead } from '../../components/SectionHead';
+import { Pop } from '../../components/motion';
 import { Avatar, Photo, Reveal, Score, T, Tap } from '../../components/ui';
 import { useGalleryPhotos } from '../../data/photos';
 import { fmtMiles, milesFrom, rankOf, tasteMatch, timeAgo, useStore } from '../../data/store';
@@ -184,7 +185,9 @@ function PhotoFill({ uri, width, height, alt }: { uri: string; width: number; he
 function Circle({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
     <Tap onPress={onPress} accessibilityLabel={label} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: color.white, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon} size={19} color={color.ink} strokeWidth={1.8} />
+      <Pop trigger={icon}>
+        <Icon name={icon} size={19} color={color.ink} strokeWidth={1.8} />
+      </Pop>
     </Tap>
   );
 }
@@ -219,7 +222,11 @@ function Btn({ label, onPress, filled, icon }: { label: string; onPress: () => v
       onPress={onPress}
       style={{ flex: 1, height: 44, flexDirection: 'row', gap: 6, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: filled ? color.maroon : color.white, borderWidth: filled ? 0 : 1, borderColor: color.lineStrong }}
     >
-      {icon && <Icon name={icon} size={16} color={color.ink} />}
+      {icon && (
+        <Pop trigger={icon}>
+          <Icon name={icon} size={16} color={color.ink} />
+        </Pop>
+      )}
       <T style={{ fontFamily: font.bold, fontSize: 15, color: filled ? color.white : color.ink }}>{label}</T>
     </Tap>
   );

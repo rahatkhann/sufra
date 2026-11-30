@@ -1,26 +1,37 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../components/Icon';
+import { IntroBackdrop } from '../components/IntroBackdrop';
+import { BlurWords, Rise, Ticker } from '../components/motion';
 import { Button, T, Tap } from '../components/ui';
 import { OPEN_PREFS, TRUST_OPTIONS, useStore, visibleFor } from '../data/store';
 import type { HalalPrefs, TrustSource } from '../data/types';
-import { CSS_EASE_OUT, duration } from '../motion';
+import { CSS_EASE_OUT, CSS_SETTLE, blur, duration } from '../motion';
 import { color, font, radius, space } from '../theme';
+
+const INTRO_TITLE = 'Halal means different things to different people.';
+/** How long the wordmark holds the stage before the first screen comes in. */
+const INTRO_MS = 1900;
+const WORD_STEP = 55;
 
 /**
  * The halal-standard questionnaire. One question a screen, answers you can change later from
  * your profile. Every requirement is optional: "any halal" is a valid standard.
+ * On first open it starts with a short intro: the wordmark, the pattern and a warm bloom.
  */
 export default function Welcome() {
   const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
   const editing = useLocalSearchParams<{ edit?: string }>().edit === '1';
   const { prefs, setPrefs, restaurants } = useStore();
   const [p, setP] = useState<HalalPrefs>(prefs ?? OPEN_PREFS);
   const [step, setStep] = useState(editing ? 1 : 0);
+  // The wordmark intro plays once, on the very first screen of a first open.
+  const intro = useRef(!editing && !reduced);
   const set = (patch: Partial<HalalPrefs>) => setP((x) => ({ ...x, ...patch }));
   const count = useMemo(() => restaurants.filter((r) => visibleFor(r, p)).length, [restaurants, p]);
 
@@ -29,13 +40,13 @@ export default function Welcome() {
     setPrefs(p);
     leave();
   };
+  const go = (n: number) => {
+    intro.current = false;
+    setStep(n);
+  };
 
   const steps: { title: string; body?: string; content: ReactNode; canNext?: boolean }[] = [
-    {
-      title: 'Halal means different things to different people.',
-      body: 'Tell us your standard once and Sufra only shows you places that fit it. It takes a minute, and you can change it any time.',
-      content: null,
-    },
+    { title: INTRO_TITLE, content: null },
     {
       title: 'How strict are you on meat?',
       content: (
@@ -113,30 +124,112 @@ export default function Welcome() {
   const last = step === steps.length - 1;
   const s = steps[step];
 
+  if (step === 0) {
+    const t0 = intro.current ? INTRO_MS : 0;
+    // With reduced motion the words come in almost together, so what follows doesn't wait.
+    const afterTitle = reduced ? 120 : t0 + 80 + INTRO_TITLE.split(' ').length * WORD_STEP;
+    return (
+      <View style={{ flex: 1, backgroundColor: color.paper }}>
+        <IntroBackdrop instant={!intro.current} />
+
+        {/* The wordmark holds the stage, then lifts away as the screen arrives. */}
+        {intro.current && (
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: 0,
+              bottom: 0,
+              alignItems: 'center',
+              justifyContent: 'center',
+              animationName: {
+                '0%': { opacity: 0, transform: [{ scale: 0.94 }, { translateY: 0 }], ...blur(14) },
+                '28%': { opacity: 1, transform: [{ scale: 1 }, { translateY: 0 }], ...blur(0) },
+                '76%': { opacity: 1, transform: [{ scale: 1 }, { translateY: 0 }], ...blur(0) },
+                '100%': { opacity: 0, transform: [{ scale: 1 }, { translateY: -18 }], ...blur(8) },
+              },
+              animationDuration: INTRO_MS + 100,
+              animationDelay: 150,
+              animationTimingFunction: CSS_EASE_OUT,
+              animationFillMode: 'both',
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }} accessibilityLabel="Sufra">
+              <T style={{ fontFamily: font.extrabold, fontSize: 56, lineHeight: 64, letterSpacing: -2.4, color: color.maroon }}>sufra</T>
+              <T style={{ fontFamily: font.arabic, fontSize: 36, lineHeight: 48, color: color.maroon }}>سفرة</T>
+            </View>
+          </Animated.View>
+        )}
+
+        <View style={{ flex: 1, paddingTop: insets.top + space.lg, paddingHorizontal: space.lg }}>
+          <Rise delay={t0} distance={0}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+              <T style={{ fontFamily: font.extrabold, fontSize: 24, lineHeight: 28, letterSpacing: -0.9, color: color.maroon }}>sufra</T>
+              <T style={{ fontFamily: font.arabic, fontSize: 16, lineHeight: 22, color: color.maroon }}>سفرة</T>
+            </View>
+          </Rise>
+          <View style={{ flex: 1 }} />
+          <Rise delay={t0}>
+            <T v="eyebrow" style={{ color: color.maroon, marginBottom: space.sm }}>
+              Your halal standard
+            </T>
+          </Rise>
+          <BlurWords text={INTRO_TITLE} delay={t0 + 80} step={WORD_STEP} style={{ fontFamily: font.extrabold, fontSize: 40, lineHeight: 44, letterSpacing: -1.2, color: color.ink }} />
+          <Rise delay={afterTitle + 60} style={{ marginTop: space.md }}>
+            <T v="body" style={{ color: color.inkSoft }}>
+              Tell us your standard once and Sufra only shows you places that fit it. It takes a minute, and you can change it any time.
+            </T>
+          </Rise>
+        </View>
+
+        <View style={{ paddingHorizontal: space.lg, paddingTop: space.xxl, paddingBottom: Math.max(insets.bottom, space.lg) }}>
+          <Rise delay={afterTitle + 180}>
+            <Button label="Set my standard" onPress={() => go(1)} />
+          </Rise>
+          {!editing && (
+            <Rise delay={afterTitle + 260}>
+              <Tap
+                onPress={() => {
+                  setPrefs(OPEN_PREFS);
+                  router.replace('/');
+                }}
+                style={{ height: 44, marginTop: space.sm, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <T v="smallStrong" style={{ color: color.inkSoft }}>
+                  Skip for now
+                </T>
+              </Tap>
+            </Rise>
+          )}
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, height: 56 }}>
-        {step > 0 ? (
-          <Tap onPress={() => setStep(step - 1)} accessibilityLabel="Back" style={{ width: 40, height: 40, marginLeft: -8, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="chevronLeft" size={24} />
-          </Tap>
-        ) : (
-          <T style={{ fontFamily: font.extrabold, fontSize: 22, letterSpacing: -0.8, color: color.maroon }}>sufra</T>
-        )}
-        <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
-          {steps.map((_, k) => (
-            <Animated.View
-              key={k}
-              style={{
-                flex: 1,
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: k <= step ? color.maroon : color.line,
-                transitionProperty: 'backgroundColor',
-                transitionDuration: duration.select,
-                transitionTimingFunction: CSS_EASE_OUT,
-              }}
-            />
+        <Tap onPress={() => (step > 1 || !editing ? go(step - 1) : leave())} accessibilityLabel="Back" style={{ width: 40, height: 40, marginLeft: -8, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="chevronLeft" size={24} />
+        </Tap>
+        {/* Progress: each finished question fills its segment from the left. */}
+        <View style={{ flex: 1, flexDirection: 'row', gap: 4 }} accessibilityLabel={`Question ${step} of ${steps.length - 1}`}>
+          {steps.slice(1).map((_, k) => (
+            <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: color.line, overflow: 'hidden' }}>
+              <Animated.View
+                style={{
+                  flex: 1,
+                  backgroundColor: color.maroon,
+                  transformOrigin: 'left',
+                  transform: [{ scaleX: k + 1 <= step ? 1 : 0 }],
+                  transitionProperty: 'transform',
+                  transitionDuration: reduced ? 0 : duration.slide + 80,
+                  transitionTimingFunction: CSS_EASE_OUT,
+                }}
+              />
+            </View>
           ))}
         </View>
         {editing && (
@@ -147,44 +240,29 @@ export default function Welcome() {
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.xxl, paddingBottom: space.xl }}>
-        <Animated.View key={step} style={{ animationName: { from: { opacity: 0, transform: [{ translateY: 8 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } }, animationDuration: duration.enter, animationTimingFunction: CSS_EASE_OUT }}>
-          {step === 0 && (
-            <T v="eyebrow" style={{ color: color.maroon, marginBottom: space.sm }}>
-              Your halal standard
-            </T>
-          )}
-          <T v="display" style={step === 0 ? { fontSize: 40, lineHeight: 44, letterSpacing: -1.2 } : undefined}>
-            {s.title}
-          </T>
+        {/* Keyed by step so each question arrives fresh: title sharpens in, options follow. */}
+        <View key={step}>
+          <BlurWords text={s.title} step={35} ms={440} style={{ fontFamily: font.extrabold, fontSize: 26, lineHeight: 30, letterSpacing: -0.6, color: color.ink }} />
           {s.body && (
-            <T v="body" style={{ marginTop: space.md, color: color.inkSoft }}>
-              {s.body}
-            </T>
+            <Rise delay={140} distance={6}>
+              <T v="body" style={{ marginTop: space.md, color: color.inkSoft }}>
+                {s.body}
+              </T>
+            </Rise>
           )}
-          <View style={{ marginTop: space.xl, gap: space.xl }}>{s.content}</View>
-        </Animated.View>
+          <Rise delay={200} distance={12}>
+            <View style={{ marginTop: space.xl, gap: space.xl }}>{s.content}</View>
+          </Rise>
+        </View>
       </ScrollView>
 
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: color.line }}>
-        {step > 0 && (
-          <T v="small" style={{ textAlign: 'center', marginBottom: space.md }} accessibilityLiveRegion="polite">
-            <T v="smallStrong">{count.toLocaleString('en-US')}</T> of {restaurants.length.toLocaleString('en-US')} places fit so far
-          </T>
-        )}
-        <Button label={step === 0 ? 'Set my standard' : last ? 'Show me places' : 'Next'} disabled={s.canNext === false} onPress={() => (last ? finish() : setStep(step + 1))} />
-        {step === 0 && !editing && (
-          <Tap
-            onPress={() => {
-              setPrefs(OPEN_PREFS);
-              router.replace('/');
-            }}
-            style={{ height: 44, marginTop: space.sm, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <T v="smallStrong" style={{ color: color.inkSoft }}>
-              Skip for now
-            </T>
-          </Tap>
-        )}
+        {/* The count rolls as answers change, so you can see what each choice costs. */}
+        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginBottom: space.md }} accessibilityLiveRegion="polite">
+          <Ticker value={count.toLocaleString('en-US')} style={{ fontFamily: font.semibold, fontSize: 14, lineHeight: 20, color: color.ink }} />
+          <T v="small"> of {restaurants.length.toLocaleString('en-US')} places fit so far</T>
+        </View>
+        <Button label={last ? 'Show me places' : 'Next'} disabled={s.canNext === false} onPress={() => (last ? finish() : go(step + 1))} />
       </View>
     </View>
   );
@@ -202,6 +280,7 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Choice({ on, onPress, title, detail, multi }: { on: boolean; onPress: () => void; title: string; detail?: string; multi?: boolean }) {
+  const reduced = useReducedMotion();
   return (
     <Tap
       haptic
@@ -217,22 +296,41 @@ function Choice({ on, onPress, title, detail, multi }: { on: boolean; onPress: (
         borderRadius: radius.md,
         borderWidth: 1,
         borderColor: on ? color.maroon : color.lineStrong,
-        backgroundColor: on ? color.maroonTint : color.card,
+        backgroundColor: color.card,
       }}
     >
+      {/* The mark: the rust fill pops in with a small overshoot when picked, and shrinks away when not. */}
       <View
         style={{
           width: 24,
           height: 24,
           borderRadius: multi ? 6 : 12,
           borderWidth: 1.5,
-          borderColor: on ? color.maroon : color.lineStrong,
-          backgroundColor: on ? color.maroon : color.card,
+          borderColor: color.lineStrong,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        {on && <Icon name="check" size={16} color={color.white} strokeWidth={2.4} />}
+        <Animated.View
+          style={{
+            position: 'absolute',
+            left: -1.5,
+            top: -1.5,
+            width: 24,
+            height: 24,
+            borderRadius: multi ? 6 : 12,
+            backgroundColor: color.maroon,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: on ? 1 : 0,
+            transform: [{ scale: on ? 1 : reduced ? 1 : 0.4 }],
+            transitionProperty: ['transform', 'opacity'],
+            transitionDuration: [reduced ? 0 : duration.slide, duration.select],
+            transitionTimingFunction: [on ? CSS_SETTLE : CSS_EASE_OUT, CSS_EASE_OUT],
+          }}
+        >
+          <Icon name="check" size={16} color={color.white} strokeWidth={2.4} />
+        </Animated.View>
       </View>
       <View style={{ flex: 1 }}>
         <T v="bodyStrong">{title}</T>

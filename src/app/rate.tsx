@@ -6,14 +6,17 @@ import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import Animated from 'react-native-reanimated';
+
 import { HalalTags } from '../components/Halal';
 import { Icon } from '../components/Icon';
+import { Ticker } from '../components/motion';
 import { PlaceRow } from '../components/PlaceRow';
-import { Button, Divider, Score, T, Tap } from '../components/ui';
+import { ScoreSlider } from '../components/ScoreSlider';
+import { Button, Divider, T, Tap } from '../components/ui';
 import { matchesQuery, useStore } from '../data/store';
+import { CSS_EASE_OUT, blur, duration } from '../motion';
 import { color, font, radius, space } from '../theme';
-
-const STEPS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 
 function verdict(s: number) {
   if (s >= 5) return 'Go now. Bring people.';
@@ -100,45 +103,31 @@ export default function Rate() {
           </T>
           <HalalTags halal={place.halal} />
 
-          {/* score */}
-          <View style={{ alignItems: 'center', marginTop: space.xxl }}>
+          {/* score: the number rolls as you drag, the line under it says what it means */}
+          <View style={{ alignItems: 'center', marginTop: space.xxl, height: 104, justifyContent: 'center' }}>
             {score != null ? (
-              <Score value={score} size="lg" />
+              <Ticker value={score.toFixed(1)} style={{ fontFamily: font.extrabold, fontSize: 64, lineHeight: 70, letterSpacing: -1.5, color: color.maroon }} />
             ) : (
-              <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.lineStrong }} />
+              <T style={{ fontFamily: font.extrabold, fontSize: 64, lineHeight: 70, color: color.line }}>–</T>
             )}
-            <T v="quote" style={{ marginTop: space.md, color: score != null ? color.ink : color.muted }}>
-              {score != null ? verdict(score) : 'How was it?'}
-            </T>
+            <Animated.Text
+              key={score != null ? verdict(score) : 'none'}
+              style={[
+                { fontFamily: font.semibold, fontSize: 15, lineHeight: 22, marginTop: 2, color: score != null ? color.ink : color.muted },
+                score != null && {
+                  animationName: { from: { opacity: 0, transform: [{ translateY: 4 }], ...blur(4) }, to: { opacity: 1, transform: [{ translateY: 0 }], ...blur(0) } },
+                  animationDuration: duration.enter,
+                  animationTimingFunction: CSS_EASE_OUT,
+                },
+              ]}
+            >
+              {score != null ? verdict(score) : 'How was it? Drag or tap the bar.'}
+            </Animated.Text>
           </View>
 
-          <View style={{ flexDirection: 'row', marginTop: space.lg, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: color.lineStrong }}>
-            {STEPS.map((s, i) => {
-              const on = score != null && s <= score;
-              const whole = Number.isInteger(s);
-              return (
-                <Tap
-                  key={s}
-                  haptic
-                  onPress={() => setScore(s)}
-                  accessibilityLabel={`${s} out of 5`}
-                  hitSlop={0}
-                  style={{
-                    flex: 1,
-                    height: 44,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: on ? color.maroon : color.card,
-                    borderLeftWidth: i ? 1 : 0,
-                    borderLeftColor: on ? color.maroonDeep : color.line,
-                  }}
-                >
-                  <T style={{ fontFamily: whole ? font.semibold : font.body, fontSize: whole ? 14 : 11, color: on ? color.white : whole ? color.ink : color.muted }}>
-                    {whole ? s : '½'}
-                  </T>
-                </Tap>
-              );
-            })}
+          {/* Room above the track for the bubble that rides on the thumb. */}
+          <View style={{ marginTop: space.huge }}>
+            <ScoreSlider value={score} onChange={setScore} />
           </View>
 
           {/* details */}

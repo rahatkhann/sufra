@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FeedCard } from '../../components/FeedCard';
 import { Icon, type IconName } from '../../components/Icon';
+import { PillSwitch, Presence } from '../../components/motion';
 import { SectionHead } from '../../components/SectionHead';
 import { Photo, T, Tap } from '../../components/ui';
 import { Wordmark } from '../../components/Wordmark';
@@ -28,7 +29,7 @@ export default function Feed() {
   const { ratings, isFriend, me, wantToTry, user, restaurant } = useStore();
   const recap = useMyRecap();
   const [scope, setScope] = useState<Scope>('friends');
-  const [panel, setPanel] = useState<'bell' | 'menu' | 'filter' | null>(null);
+  const [panel, setPanel] = useState<'bell' | 'menu' | null>(null);
   const [seen, setSeen] = useState(false);
   const toggle = (p: NonNullable<typeof panel>) => setPanel((x) => (x === p ? null : p));
 
@@ -129,31 +130,28 @@ export default function Feed() {
               ))}
             </ScrollView>
 
-            {/* 5. Your feed */}
+            {/* 5. Your feed: Friends / Everyone, the pill slides to what you pick */}
             <SectionHead
               title="Your feed"
               right={
-                <Tap onPress={() => toggle('filter')} accessibilityLabel={`Filters: ${scope === 'friends' ? 'friends' : 'everyone'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: color.lineStrong }}>
-                  <Icon name="sliders" size={15} color={color.ink} strokeWidth={1.7} />
-                  <T style={{ fontFamily: font.semibold, fontSize: 13 }}>Filters</T>
-                </Tap>
+                <PillSwitch
+                  options={[
+                    { key: 'friends', label: 'Friends' },
+                    { key: 'everyone', label: 'Everyone' },
+                  ]}
+                  value={scope}
+                  onChange={setScope}
+                  height={34}
+                  style={{ width: 176 }}
+                />
               }
             />
-            {panel === 'filter' && (
-              <View style={{ flexDirection: 'row', gap: space.sm, paddingHorizontal: PAD, marginBottom: space.xs }}>
-                {(['friends', 'everyone'] as const).map((k) => (
-                  <Tap key={k} onPress={() => { setScope(k); setPanel(null); }} accessibilityLabel={`Show ${k}`} style={{ height: 34, paddingHorizontal: 13, justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: scope === k ? color.ink : color.lineStrong, backgroundColor: scope === k ? color.ink : color.white }}>
-                    <T style={{ fontFamily: font.semibold, fontSize: 13, color: scope === k ? color.white : color.ink }}>{k === 'friends' ? 'Friends' : 'Everyone'}</T>
-                  </Tap>
-                ))}
-              </View>
-            )}
           </View>
         }
       />
 
-      {panel === 'bell' && (
-        <Popover top={top} right={PAD + 30}>
+      {/* Popovers grow out of the button that opened them and shrink back into it. */}
+      <Popover show={panel === 'bell'} top={top} right={PAD + 30}>
           {notes.length === 0 ? (
             <T v="small" style={{ padding: space.md }}>You’re all caught up.</T>
           ) : (
@@ -163,15 +161,12 @@ export default function Feed() {
               </Tap>
             ))
           )}
-        </Popover>
-      )}
-      {panel === 'menu' && (
-        <Popover top={top} right={PAD - 4}>
+      </Popover>
+      <Popover show={panel === 'menu'} top={top} right={PAD - 4}>
           <MenuItem label="Your halal standard" go={() => { setPanel(null); router.push({ pathname: '/welcome', params: { edit: '1' } }); }} />
           {recap && <MenuItem label={`Your ${recap.monthName} recap`} go={() => { setPanel(null); router.push('/recap'); }} />}
           <MenuItem label="Profile" go={() => { setPanel(null); router.push('/me'); }} />
-        </Popover>
-      )}
+      </Popover>
     </View>
   );
 }
@@ -184,11 +179,15 @@ function Link({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-function Popover({ children, right, top }: { children: ReactNode; right: number; top: number }) {
+function Popover({ show, children, right, top }: { show: boolean; children: ReactNode; right: number; top: number }) {
   return (
-    <View style={{ position: 'absolute', top, right, width: 260, paddingVertical: space.xs, borderRadius: radius.md, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.white, zIndex: 10 }}>
+    <Presence
+      show={show}
+      origin="top right"
+      style={{ position: 'absolute', top, right, width: 260, paddingVertical: space.xs, borderRadius: radius.md, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.white, zIndex: 10, boxShadow: '0 8px 24px rgba(25,25,25,0.10)' }}
+    >
       {children}
-    </View>
+    </Presence>
   );
 }
 

@@ -5,7 +5,8 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../components/Icon';
-import { Button, Reveal, Segmented, T, Tap } from '../components/ui';
+import { PillSwitch } from '../components/motion';
+import { Button, Reveal, T, Tap } from '../components/ui';
 import { demoMenu, money, orderLinks, orderTotals, type MenuItem } from '../data/menu';
 import { useStore } from '../data/store';
 import { CSS_EASE_OUT, duration } from '../motion';
@@ -86,8 +87,8 @@ export default function OrderScreen() {
 
       {step === 'menu' ? (
         <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
-          <View style={{ paddingHorizontal: space.lg, borderBottomWidth: 1, borderBottomColor: color.line }}>
-            <Segmented options={[{ key: 'pickup', label: 'Pickup' }, { key: 'delivery', label: 'Delivery' }]} value={mode} onChange={setMode} />
+          <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg }}>
+            <PillSwitch options={[{ key: 'pickup', label: 'Pickup' }, { key: 'delivery', label: 'Delivery' }]} value={mode} onChange={setMode} height={40} />
           </View>
           <View style={{ marginHorizontal: space.lg, marginTop: space.lg, padding: space.md, borderRadius: radius.md, backgroundColor: color.sunken }}>
             <T v="small">Sample menu with placeholder prices. Ordering in Sufra is a demo in this build.</T>

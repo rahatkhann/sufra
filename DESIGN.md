@@ -90,24 +90,39 @@ feedback or explain a change. If it can't name one of those, it doesn't ship.
 
 | Moment | How often | Motion |
 |---|---|---|
-| Tab switch | 100+ a day | **None.** Tabs are peers. |
+| Bottom tab switch | 100+ a day | **None.** Tabs are peers. |
 | Scrolling, typing | constant | None. |
 | Any press (rows, buttons, chips) | tens a day | Scale to 0.97 in 120ms, `EASE_OUT`. Feedback on press-in. |
-| Chip / segment / score step selected | tens a day | Colour crossfade, 160ms, `EASE_OUT`. Selection haptic. |
-| Like, save to want-to-try | tens a day | Icon swaps and settles from 0.85 → 1 in 160ms, `EASE_OUT`. Selection haptic. |
+| Segmented control (`PillSwitch`, `Segmented`) | tens a day | The pill or underline slides to the pick, 280ms, `CSS_SETTLE`. Leading edge leaves first, trailing edge follows 60–70ms later, so it stretches and settles. Selection haptic. |
+| Questionnaire choice | a few times | Rust mark pops in from 0.4 with a small overshoot (`CSS_SETTLE`); progress segment fills from the left. |
+| Like, save to want-to-try | tens a day | Icon pops 0.6 → 1.22 → 1 in 360ms (`Pop`); the like count rolls (`Ticker`). Selection haptic. |
+| Changing numbers (scores, counts) | tens a day | Digits roll to the new value (`Ticker`), 420ms + 40ms per column, `CSS_SETTLE`. First render never animates. |
+| Score slider (rate sheet) | a few a week | Thumb follows the finger 1:1, springs to the nearest half step on release (`SPRING`). Bubble rides above the thumb while dragging. One haptic per step. |
+| Popovers (bell, menu) | a few a day | Grow out of the button's corner (`Presence`): scale 0.9 → 1, blur 8 → 0, 220ms; shrink back on close. |
+| Question title | a few times | Words sharpen in one by one (`BlurWords`), 35ms apart. |
+| First-open intro | once | Wordmark blurs in and holds, star lattice and rust-to-saffron bloom rise behind it, then the title arrives word by word (~2.6s). The one moment allowed past 300ms. |
 | Rating saved | a few a week | "You" score enters: opacity 0 → 1, scale 0.92 → 1, 240ms, `EASE_OUT`. Success haptic. |
 | Screen push, modal | — | Native stack defaults. Never rebuilt in JS. |
 
-Curves (from `src/motion.ts`):
+Curves and springs (from `src/motion.ts`; building blocks in `src/components/motion.tsx`):
 - `EASE_OUT = cubic-bezier(0.23, 1, 0.32, 1)` for anything entering or responding.
 - `EASE_IN_OUT = cubic-bezier(0.77, 0, 0.175, 1)` for things moving on screen.
-- Never `ease-in`. Never `scale(0)`. Nothing over 300ms.
+- `CSS_SETTLE = cubic-bezier(0.3, 1.35, 0.5, 1)`: a small overshoot that settles, for things
+  sliding into place (pills, underlines, digits, checks).
+- `SPRING` for anything the finger drags.
+- Never `ease-in`. Never `scale(0)`. Feedback stays under 300ms; only the first-open intro runs longer.
 
 Rules:
-- Only `transform`, `opacity` and colours animate. Never width, height, margin or padding.
-- **Reduced motion:** when the system setting is on, scale and translation are dropped; colour
-  and opacity changes stay so state changes still read.
+- Animate `transform`, `opacity`, colours and blur. The one exception is a segmented indicator's
+  `left`/`right` insets (a 2px line or a pill), which is how it stretches.
+- Blur is web only (`blur()` in `src/motion.ts` returns nothing on phones); opacity carries the
+  moment there.
+- Floating layers (popovers, the pill in a switch) get one soft shadow so they read as lifted.
+  Cards and rows still have none.
+- **Reduced motion:** when the system setting is on, scale, translation and blur are dropped and
+  the intro skips the wordmark; colour and opacity changes stay so state changes still read.
 - Haptics fire in the same frame as the visual, once per event, and are never the only feedback.
+- No motion for its own sake: if a moment can't say what it's explaining, it doesn't ship.
 
 ## 6. Layout
 
