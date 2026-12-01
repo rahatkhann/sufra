@@ -1,5 +1,5 @@
 // Pure helpers shared by the phone app (src/) and the web app (web/). No React Native here.
-import type { HalalFilter, HalalPrefs, Rating, Restaurant, TrustSource } from './types';
+import type { HalalCheck, HalalFilter, HalalPrefs, Rating, Restaurant, TrustSource } from './types';
 
 // The demo pins "you" to the middle of campus so distances read sensibly.
 export const CAMPUS = { lat: 34.0224, lng: -118.2851 };
@@ -56,7 +56,17 @@ export function matchesFilters(r: Restaurant, filters: Set<HalalFilter>) {
   if (filters.has('noAlcohol') && h.servesAlcohol !== false) return false;
   if (filters.has('noPork') && h.servesPork !== false) return false;
   if (filters.has('noCross') && h.crossContamination !== false) return false;
+  if (filters.has('fullyHalal') && isPartial(r)) return false;
   return true;
+}
+
+/** Only some of the menu is halal. */
+export const isPartial = (r: Restaurant) => r.halal.scope === 'partial';
+
+/** The items a place says are halal, and the ones to skip. */
+export function halalItems(r: Restaurant) {
+  const items = r.halal.items ?? [];
+  return { yes: items.filter((i) => i.halal === true), no: items.filter((i) => i.halal === false) };
 }
 
 // ── Halal standards (the questionnaire) ────────────────────────────────────
@@ -78,6 +88,7 @@ export const OPEN_PREFS: HalalPrefs = {
   noCrossContamination: false,
   trust: TRUST_OPTIONS.map((t) => t.key),
   strict: false,
+  fullyHalalOnly: false,
 };
 
 export function trustSourceOf(r: Restaurant): TrustSource {
@@ -115,6 +126,7 @@ export function checkPrefs(r: Restaurant, p: HalalPrefs): PrefCheck {
   need(p.noPork, h.servesPork, h.servesPork === false, 'Serves pork', 'Pork');
   need(p.noAlcohol, h.servesAlcohol, h.servesAlcohol === false, 'Serves alcohol', 'Alcohol');
   need(p.noCrossContamination, h.crossContamination, h.crossContamination === false, 'Cross-contamination risk', 'Cross-contamination');
+  if (p.fullyHalalOnly && h.scope === 'partial') fails.push('Only some items are halal');
   return { status: fails.length ? 'fails' : unknown.length ? 'unknown' : 'meets', fails, unknown };
 }
 
@@ -132,6 +144,7 @@ export function prefsSummary(p: HalalPrefs) {
     p.noPork && 'no pork',
     p.noAlcohol && 'no alcohol or wine',
     p.noCrossContamination && 'no cross-contamination',
+    p.fullyHalalOnly && 'fully halal menus only',
   ].filter(Boolean) as string[];
   const trust = p.trust.length === TRUST_OPTIONS.length ? 'any source' : TRUST_OPTIONS.filter((t) => p.trust.includes(t.key)).map((t) => t.label).join(', ');
   const head = reqs.length ? reqs.join(', ') : 'Any halal';
@@ -142,7 +155,7 @@ export function prefsSummary(p: HalalPrefs) {
 export function matchesQuery(r: Restaurant, q: string) {
   const needle = q.trim().toLowerCase().replace(/\bhalal\b/g, '').trim();
   if (!needle) return true;
-  return [r.name, r.cuisine, r.neighborhood, ...r.dishes].some((s) => s.toLowerCase().includes(needle));
+  return [r.name, r.cuisine, r.neighborhood, ...r.dishes, ...(r.halal.items ?? []).filter((i) => i.halal).map((i) => i.name)].some((s) => s.toLowerCase().includes(needle));
 }
 
 /** Which dish matched, so results can say "birria" under the name. */
@@ -187,4 +200,68 @@ export function tasteMatch(ratings: Rating[], a: string, b: string): number | un
   if (diffs.length < 2) return undefined;
   const mean = diffs.reduce((s, d) => s + d, 0) / diffs.length;
   return Math.round(100 * (1 - mean / 4));
+}
+
+// ── Group dinners: the strictest standard wins ─────────────────────────────
+
+/** One standard that satisfies everyone: every requirement anyone has, only sources everyone trusts. */
+export function combinePrefs(all: HalalPrefs[]): HalalPrefs {
+  return {
+    zabihaOnly: all.some((p) => p.zabihaOnly),
+    handSlaughterOnly: all.some((p) => p.handSlaughterOnly),
+    noPork: all.some((p) => p.noPork),
+    noAlcohol: all.some((p) => p.noAlcohol),
+    noCrossContamination: all.some((p) => p.noCrossContamination),
+    fullyHalalOnly: all.some((p) => p.fullyHalalOnly),
+    strict: all.some((p) => p.strict),
+    trust: TRUST_OPTIONS.map((t) => t.key).filter((k) => all.every((p) => p.trust.includes(k))),
+  };
+}
+
+/** The requirements in a standard, short: ["zabiha", "no pork"]. Empty means any halal. */
+export function prefsShort(p: HalalPrefs) {
+  return [
+    p.zabihaOnly && 'zabiha',
+    p.handSlaughterOnly && 'hand-slaughtered',
+    p.noPork && 'no pork',
+    p.noAlcohol && 'no alcohol',
+    p.noCrossContamination && 'no cross-contamination',
+    p.fullyHalalOnly && 'fully halal menu',
+  ].filter(Boolean) as string[];
+}
+
+// ── Community checks: how fresh is what we know ────────────────────────────
+
+export type Freshness = { level: 'fresh' | 'aging' | 'stale'; label: string };
+
+/** Trust in a check fades with time: fresh for a month, aging until six months, then stale. */
+export function freshness(iso: string, now = Date.now()): Freshness {
+  const days = (now - new Date(iso).getTime()) / 86400000;
+  if (days <= 30) return { level: 'fresh', label: 'Recently checked' };
+  if (days <= 180) return { level: 'aging', label: 'Checked a while ago' };
+  return { level: 'stale', label: 'May be out of date' };
+}
+
+export const FLAG_LABELS: Record<NonNullable<HalalCheck['flag']>, string> = {
+  notHalal: 'Says it’s no longer halal',
+  certExpired: 'Certificate expired or missing',
+  alcohol: 'Now serves alcohol or wine',
+  pork: 'Now serves pork',
+  menu: 'Halal items changed',
+  other: 'Something else changed',
+};
+
+export const HOW_LABELS: Record<NonNullable<HalalCheck['how']>[number], string> = {
+  asked: 'Asked the staff',
+  certificate: 'Saw the certificate',
+  sign: 'Saw a halal sign',
+  supplier: 'Knows the supplier',
+};
+
+/** The checks on one place, newest first, and whether an open flag is newer than the last confirmation. */
+export function checksFor(all: HalalCheck[], restaurantId: string) {
+  const list = all.filter((c) => c.restaurantId === restaurantId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const lastConfirm = list.find((c) => c.kind === 'confirm');
+  const openFlags = list.filter((c) => c.kind === 'flag' && (!lastConfirm || c.createdAt > lastConfirm.createdAt));
+  return { list, lastConfirm, openFlags };
 }

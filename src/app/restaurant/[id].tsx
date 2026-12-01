@@ -4,6 +4,7 @@ import { Linking, Platform, ScrollView, Share, View, type NativeScrollEvent, typ
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CommunityChecks, FlagBanner } from '../../components/Checks';
 import { HalalPanel, StandardBanner } from '../../components/Halal';
 import { Icon, type IconName } from '../../components/Icon';
 import { SectionHead } from '../../components/SectionHead';
@@ -23,7 +24,7 @@ export default function RestaurantScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const width = useAppWidth();
-  const { restaurant, stats, ratings, isFriend, me, user, wantToTry, toggleWant } = useStore();
+  const { restaurant, stats, ratings, isFriend, me, user, wantToTry, toggleWant, inEveryone } = useStore();
   const place = restaurant(id);
   const st = stats(id);
   const saved = (wantToTry[me.id] ?? []).includes(id);
@@ -38,14 +39,17 @@ export default function RestaurantScreen() {
   };
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-  const { mine, friends, community } = useMemo(() => {
+  const { mine, friends, community, hidden } = useMemo(() => {
     const all = ratings.filter((r) => r.restaurantId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const others = all.filter((r) => r.userId !== me.id && !isFriend(r.userId));
     return {
       mine: all.find((r) => r.userId === me.id),
       friends: all.filter((r) => isFriend(r.userId)),
-      community: all.filter((r) => r.userId !== me.id && !isFriend(r.userId)),
+      // Private profiles still count toward the average, just without their name.
+      community: others.filter(inEveryone),
+      hidden: others.filter((r) => !inEveryone(r)).length,
     };
-  }, [ratings, id, isFriend, me.id]);
+  }, [ratings, id, isFriend, me.id, inEveryone]);
 
   const gallery = useGalleryPhotos(place, friends, (uid) => user(uid).name.split(' ')[0]);
   const myRank = rankOf(ratings, me.id, id);
@@ -106,6 +110,7 @@ export default function RestaurantScreen() {
               <StandardBanner check={check(place)} />
             </View>
           )}
+          <FlagBanner placeId={id} style={{ marginTop: space.md }} />
 
           {/* 3. Stats */}
           <View style={{ flexDirection: 'row', marginTop: space.lg, borderWidth: 1, borderColor: color.line, borderRadius: radius.md }}>
@@ -169,14 +174,25 @@ export default function RestaurantScreen() {
           )}
         </View>
 
+        <SectionHead title="Community checks" />
+        <CommunityChecks placeId={id} />
+
         <SectionHead title="From the community" />
         {community.length === 0 ? (
-          <T v="small" style={{ paddingHorizontal: PAD }}>No community reviews yet.</T>
+          <T v="small" style={{ paddingHorizontal: PAD }}>No public reviews yet.</T>
         ) : (
           community.map((r, i) => <Review key={r.id} rating={r} first={i === 0} />)
         )}
+        {hidden > 0 && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: PAD, marginTop: space.sm }}>
+            <Icon name="lock" size={13} color={color.inkSoft} />
+            <T v="caption">
+              {hidden === 1 ? '1 rating from a private profile counts' : `${hidden} ratings from private profiles count`} toward the score, without a name.
+            </T>
+          </View>
+        )}
         <T v="caption" style={{ paddingHorizontal: PAD, marginTop: space.xl }}>
-          Ratings and reviews in this build are demo content, not real customer reviews.
+          Ratings, reviews and community checks in this build are demo content, not real customer reviews.
         </T>
       </ScrollView>
 

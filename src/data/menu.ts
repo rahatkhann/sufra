@@ -3,7 +3,14 @@
 // shows it says so. Real menus would come from the restaurant or an ordering partner.
 import type { Restaurant } from './types';
 
-export type MenuItem = { id: string; name: string; price: number; section: 'Mains' | 'Sides' | 'Drinks' };
+export type MenuItem = {
+  id: string;
+  name: string;
+  price: number;
+  section: 'Mains' | 'Sides' | 'Drinks';
+  /** From the place's halal facts. `false` can't be added to a Sufra order. */
+  halal?: boolean | null;
+};
 
 function hash(s: string) {
   let h = 0;
@@ -16,12 +23,28 @@ const cap = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 /** A small sample menu: the place's known dishes as mains, plus a side and a drink. */
 export function demoMenu(r: Restaurant): MenuItem[] {
   const base = r.price === 3 ? 22 : r.price === 1 ? 10 : 15;
+  const items = r.halal.items ?? [];
+  const price = (name: string) => base + (hash(r.id + name) % 6) - 0.01;
+  // Partly halal: the menu is only what the source names, halal items first, the rest marked.
+  if (r.halal.scope === 'partial') {
+    const listed = [...items.filter((i) => i.halal), ...items.filter((i) => !i.halal)];
+    return [
+      ...listed.map((it, i): MenuItem => ({ id: `m${i}`, name: it.name, price: price(it.name), section: 'Mains', halal: it.halal })),
+      { id: 'd0', name: 'Soft drink', price: 2.49, section: 'Drinks' },
+    ];
+  }
+  const skip = items.filter((i) => i.halal === false);
   const mains: MenuItem[] = r.dishes
     .filter((d) => d.toLowerCase() !== r.cuisine.toLowerCase())
     .slice(0, 6)
     .map((d, i) => ({ id: `m${i}`, name: cap(d), price: base + (hash(r.id + d) % 6) - 0.01, section: 'Mains' }));
   if (mains.length === 0) mains.push({ id: 'm0', name: `${r.cuisine} plate`, price: base - 0.01, section: 'Mains' });
-  return [...mains, { id: 's0', name: 'Side of rice', price: 3.99, section: 'Sides' }, { id: 'd0', name: 'Soft drink', price: 2.49, section: 'Drinks' }];
+  return [
+    ...mains,
+    { id: 's0', name: 'Side of rice', price: 3.99, section: 'Sides' },
+    ...skip.map((it, i): MenuItem => ({ id: `x${i}`, name: it.name, price: 0.99, section: 'Sides', halal: false })),
+    { id: 'd0', name: 'Soft drink', price: 2.49, section: 'Drinks' },
+  ];
 }
 
 export const DELIVERY_FEE = 2.99;

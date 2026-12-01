@@ -16,7 +16,8 @@ const pathLabel: Record<HalalInfo['path'], { tag: string; tone: Tone }> = {
 
 /** One-line facts used in cards. Only confirmed facts get a tag. */
 export function HalalTags({ halal, max = 4 }: { halal: HalalInfo; max?: number }) {
-  const tags: { label: string; tone: Tone }[] = [{ label: pathLabel[halal.path].tag, tone: pathLabel[halal.path].tone }];
+  const head = halal.scope === 'partial' && halal.path !== 'certified' ? { tag: 'Halal options', tone: 'ochre' as Tone } : pathLabel[halal.path];
+  const tags: { label: string; tone: Tone }[] = [{ label: head.tag, tone: head.tone }];
   if (halal.zabiha != null) tags.push({ label: halal.zabiha ? 'Zabiha' : 'Non-zabiha', tone: 'neutral' });
   if (halal.slaughter) tags.push({ label: halal.slaughter === 'hand' ? 'Hand-slaughtered' : 'Machine-slaughtered', tone: 'neutral' });
   if (halal.servesPork) tags.push({ label: 'Serves pork', tone: 'ochre' });
@@ -52,8 +53,18 @@ export function HalalPanel({ halal }: { halal: HalalInfo }) {
   const head = {
     certified: { eyebrow: 'Certified halal', title: halal.certifier ?? 'Certified', icon: 'seal' as const, fg: color.ink, bg: color.sunken },
     team: { eyebrow: 'Verified by the Sufra team', title: 'Confirmed with the restaurant', icon: 'shield' as const, fg: color.olive, bg: color.oliveTint },
-    listed: { eyebrow: 'Restaurant says fully halal', title: 'Sufra check pending', icon: 'shield' as const, fg: color.ink, bg: color.sunken },
+    listed: {
+      eyebrow: halal.scope === 'partial' ? 'Only some items are halal' : 'Restaurant says fully halal',
+      title: 'Sufra check pending',
+      icon: 'shield' as const,
+      fg: color.ink,
+      bg: color.sunken,
+    },
   }[halal.path];
+  const partial = halal.scope === 'partial';
+  const items = halal.items ?? [];
+  // A fully halal place only lists its exceptions; a partly halal one lists what you can order.
+  const shownItems = partial ? items : items.filter((i) => i.halal === false);
 
   return (
     <View style={{ backgroundColor: color.card, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, overflow: 'hidden' }}>
@@ -89,6 +100,27 @@ export function HalalPanel({ halal }: { halal: HalalInfo }) {
           </View>
         );
       })}
+      {shownItems.length > 0 && (
+        <View style={{ borderTopWidth: 1, borderTopColor: color.line }}>
+          <T v="eyebrow" style={{ paddingHorizontal: space.lg, paddingTop: space.md }}>
+            {partial ? 'What’s halal here' : 'Skip these'}
+          </T>
+          {shownItems.map((it) => (
+            <View key={it.name} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 10 }}>
+              <Icon name={it.halal ? 'check' : 'x'} size={16} color={it.halal ? color.olive : color.maroon} strokeWidth={2.2} />
+              <T v="bodyStrong" style={{ flex: 1 }}>
+                {it.name}
+              </T>
+              <T v="small" style={{ color: it.halal ? color.inkSoft : color.maroon }}>
+                {it.halal ? 'Halal' : it.halal === false ? 'Not halal' : UNKNOWN}
+              </T>
+            </View>
+          ))}
+          <T v="small" style={{ paddingHorizontal: space.lg, paddingBottom: space.md }}>
+            {partial ? 'Anything else on the menu isn’t confirmed. Ask before you order it.' : 'Everything else is halal.'}
+          </T>
+        </View>
+      )}
       <View style={{ paddingHorizontal: space.lg, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: color.line, backgroundColor: color.paper, gap: 4 }}>
         {halal.note ? <T v="small">{halal.note}</T> : null}
         <T v="caption">

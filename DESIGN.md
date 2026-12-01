@@ -105,6 +105,9 @@ feedback or explain a change. If it can't name one of those, it doesn't ship.
 | Question title | a few times | Words sharpen in one by one (`BlurWords`), 35ms apart. |
 | First-open intro | once | Wordmark blurs in and holds, star lattice and rust-to-saffron bloom rise behind it, then the title arrives word by word (~2.6s). The one moment allowed past 300ms. |
 | Rating saved | a few a week | "You" score enters: opacity 0 → 1, scale 0.92 → 1, 240ms, `EASE_OUT`. Success haptic. |
+| Settings switch | rarely | Thumb slides to its side (200ms, `CSS_SETTLE`), track takes the accent. Selection haptic. |
+| Group dinner vote | a few a week | Your pick's check pops in (`Pop`); each option's bar grows to its share of the votes (280ms, `CSS_SETTLE`). The places-that-fit count rolls (`Ticker`) as people join. |
+| Community checks | — | No motion. Older checks fade in opacity (aging 0.8, older than six months 0.55): that's information, not animation. |
 | Screen push, modal | — | Native stack defaults. Never rebuilt in JS. |
 
 Curves and springs (from `src/motion.ts`; building blocks in `src/components/motion.tsx`):

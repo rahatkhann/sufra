@@ -80,6 +80,9 @@ export default function RootLayout() {
                 <Stack.Screen name="order" />
                 <Stack.Screen name="friends" />
                 <Stack.Screen name="rate" options={{ presentation: "modal" }} />
+                <Stack.Screen name="check" options={{ presentation: "modal" }} />
+                <Stack.Screen name="plan/index" />
+                <Stack.Screen name="plan/[id]" />
                 <Stack.Screen name="recap" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               </Stack>
             </ToastProvider>

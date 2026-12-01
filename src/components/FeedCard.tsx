@@ -16,7 +16,7 @@ const SQUARE = 122;
  * The restaurant name, the photos and the notes open the restaurant page.
  */
 export function FeedCard({ rating }: { rating: Rating; showArt?: boolean }) {
-  const { ratings, user, restaurant, me, toggleLike, toggleWant, wantToTry } = useStore();
+  const { ratings, user, restaurant, me, toggleLike, toggleWant, wantToTry, privacy } = useStore();
   const u = user(rating.userId);
   const place = restaurant(rating.restaurantId);
   const liked = rating.likes.includes(me.id);
@@ -57,6 +57,7 @@ export function FeedCard({ rating }: { rating: Rating; showArt?: boolean }) {
           </T>
           <Meta icon="pin" text={`${place.cuisine} · ${place.neighborhood} · ${fmtMiles(milesFrom(place))}`} />
           {line2.length > 0 && <Meta icon="hash" text={line2.join(' · ')} />}
+          {isMe && (privacy?.private || privacy?.hideFromEveryone) && <Meta icon="lock" text="Only your followers see this" />}
         </View>
         <Tap onPress={openPlace} accessibilityLabel={`${place.name}, score ${rating.score.toFixed(1)}`}>
           <Score value={rating.score} />
@@ -113,7 +114,7 @@ export function FeedCard({ rating }: { rating: Rating; showArt?: boolean }) {
   );
 }
 
-function Meta({ icon, text }: { icon: 'pin' | 'hash'; text: string }) {
+function Meta({ icon, text }: { icon: 'pin' | 'hash' | 'lock'; text: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 }}>
       <Icon name={icon} size={13} color={color.inkSoft} strokeWidth={1.75} />

@@ -42,6 +42,7 @@ export function Tap({
   haptic,
   hitSlop = 6,
   accessibilityLabel,
+  selected,
 }: {
   onPress?: () => void;
   children: ReactNode;
@@ -49,6 +50,8 @@ export function Tap({
   haptic?: boolean;
   hitSlop?: number;
   accessibilityLabel?: string;
+  /** For toggles and picks, so screen readers hear the state. */
+  selected?: boolean;
 }) {
   const [pressed, setPressed] = useState(false);
   const reduced = useReducedMotion();
@@ -56,6 +59,7 @@ export function Tap({
     <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={selected != null ? { selected } : undefined}
       hitSlop={hitSlop}
       pressRetentionOffset={12}
       onPressIn={() => setPressed(true)}
@@ -249,6 +253,55 @@ export function Segmented<K extends string>({
         />
       )}
     </View>
+  );
+}
+
+// ── Switch: an on/off setting ──────────────────────────────────────────────
+// The thumb slides to the side it's set to and the track takes the accent, so the new state
+// reads at a glance. Drawn here rather than the platform switch so it looks the same on web.
+
+export function Switch({ value, onChange, disabled, label }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
+  const reduced = useReducedMotion();
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
+      hitSlop={8}
+      onPress={() => {
+        if (Platform.OS !== 'web') Haptics.selectionAsync();
+        onChange(!value);
+      }}
+      style={{ opacity: disabled ? 0.4 : 1 }}
+    >
+      <Animated.View
+        style={{
+          width: 46,
+          height: 28,
+          borderRadius: 14,
+          padding: 2,
+          backgroundColor: value ? color.maroon : color.lineStrong,
+          transitionProperty: 'backgroundColor',
+          transitionDuration: duration.select,
+          transitionTimingFunction: CSS_EASE_OUT,
+        }}
+      >
+        <Animated.View
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: 12,
+            backgroundColor: color.white,
+            boxShadow: '0 1px 3px rgba(25,25,25,0.2)',
+            transform: [{ translateX: value ? 18 : 0 }],
+            transitionProperty: 'transform',
+            transitionDuration: reduced ? 0 : duration.pop,
+            transitionTimingFunction: CSS_SETTLE,
+          }}
+        />
+      </Animated.View>
+    </Pressable>
   );
 }
 

@@ -106,7 +106,10 @@ export default function OrderScreen() {
             <PillSwitch options={[{ key: 'pickup', label: 'Pickup' }, { key: 'delivery', label: 'Delivery' }]} value={mode} onChange={setMode} height={40} />
           </View>
           <View style={{ marginHorizontal: space.lg, marginTop: space.lg, padding: space.md, borderRadius: radius.md, backgroundColor: color.sunken }}>
-            <T v="small">Sample menu with placeholder prices. Ordering in Sufra is a demo in this build.</T>
+            <T v="small">
+              {place.halal.scope === 'partial' ? 'Only some items here are halal, so this menu only lists what the source names. Items marked not halal can’t be added. ' : ''}
+              Sample menu with placeholder prices. Ordering in Sufra is a demo in this build.
+            </T>
           </View>
           {sections.map(({ s, items }) => (
             <View key={s} style={{ marginTop: space.xl }}>
@@ -120,12 +123,17 @@ export default function OrderScreen() {
                     {i > 0 && <View style={{ height: 1, marginHorizontal: space.lg, backgroundColor: color.line }} />}
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md }}>
                       <View style={{ flex: 1 }}>
-                        <T v="bodyStrong">{m.name}</T>
+                        <T v="bodyStrong" style={m.halal === false ? { color: color.inkSoft } : undefined}>{m.name}</T>
                         <T v="small" style={{ fontVariant: ['tabular-nums'] }}>
-                          {money(m.price)}
+                          {m.halal === false ? <T v="smallStrong" style={{ color: color.maroon }}>Not halal</T> : money(m.price)}
+                          {m.halal === true ? ' · Halal' : ''}
                         </T>
                       </View>
-                      {q > 0 ? (
+                      {m.halal === false ? (
+                        <View style={{ height: 44, justifyContent: 'center' }}>
+                          <Icon name="x" size={18} color={color.maroon} strokeWidth={2.2} />
+                        </View>
+                      ) : q > 0 ? (
                         <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 999, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.card }}>
                           <Tap haptic onPress={() => add(m, -1)} accessibilityLabel={`Remove one ${m.name}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                             <T v="heading">−</T>

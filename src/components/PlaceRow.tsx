@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { fmtMiles, milesFrom, useStore } from '../data/store';
+import { fmtMiles, isPartial, milesFrom, useStore } from '../data/store';
 import type { Restaurant } from '../data/types';
 import { color, font, space } from '../theme';
 import { Avatar, AvatarStack, Score, T, Tap, dot, priceLabel } from './ui';
@@ -50,7 +50,7 @@ export function PlaceRow({
             {place.name}
           </T>
           <T v="small" numberOfLines={1} style={{ marginTop: 4 }}>
-            {subtitle ?? dot(place.cuisine, fmtMiles(milesFrom(place)), priceLabel(place.price), place.neighborhood)}
+            {subtitle ?? dot(isPartial(place) && 'Some items halal', place.cuisine, fmtMiles(milesFrom(place)), priceLabel(place.price), place.neighborhood)}
           </T>
           {showFriends && friends.length > 0 && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>

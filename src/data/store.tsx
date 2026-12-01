@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import * as seed from './seed';
 import type { OrderRecord } from './recap';
-import type { HalalPrefs, Rating, Restaurant, User } from './types';
+import type { HalalCheck, HalalPrefs, Plan, Privacy, Rating, Restaurant, User } from './types';
 
 /**
  * Local-first store. The demo runs entirely on-device from the seed data, and
@@ -19,13 +19,31 @@ type State = {
   prefs: HalalPrefs | null;
   /** Demo orders placed in Sufra (used for money spent in the recap). */
   orders: OrderRecord[];
+  /** Community halal checks: confirmations and flags. */
+  checks: HalalCheck[];
+  /** Group dinner votes you started. */
+  plans: Plan[];
+  /** Your privacy settings. */
+  privacy: Privacy;
+  /** Private profiles you asked to follow. */
+  requests: string[];
 };
 
 const KEY = 'sufra:v3';
-const initial: State = { ratings: seed.ratings, follows: seed.follows, wantToTry: seed.wantToTry, prefs: null, orders: [] };
+const initial: State = {
+  ratings: seed.ratings,
+  follows: seed.follows,
+  wantToTry: seed.wantToTry,
+  prefs: null,
+  orders: [],
+  checks: seed.checks,
+  plans: [],
+  privacy: { private: false, hideFromEveryone: false },
+  requests: [],
+};
 
 export * from './queries';
-import { type PlaceStats } from './queries';
+import { OPEN_PREFS, type PlaceStats } from './queries';
 
 type Ctx = State & {
   me: User;
@@ -43,6 +61,17 @@ type Ctx = State & {
   toggleWant: (restaurantId: string) => void;
   setPrefs: (prefs: HalalPrefs) => void;
   addOrder: (order: OrderRecord) => void;
+  /** Someone's halal standard: yours, or a demo friend's. */
+  standardOf: (userId: string) => HalalPrefs;
+  privacyOf: (userId: string) => Privacy;
+  /** Whether you can see this person's ratings: they're public, you follow them, or it's you. */
+  canSee: (userId: string) => boolean;
+  /** Whether a rating belongs in the Everyone feed. */
+  inEveryone: (rating: Rating) => boolean;
+  addCheck: (input: Omit<HalalCheck, 'id' | 'userId' | 'createdAt'>) => HalalCheck;
+  startPlan: (memberIds: string[], placeIds: string[]) => Plan;
+  vote: (planId: string, placeId: string) => void;
+  setPrivacy: (patch: Partial<Privacy>) => void;
   reset: () => void;
 };
 
@@ -68,6 +97,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const userMap = useMemo(() => new Map(seed.users.map((u) => [u.id, u])), []);
   const placeMap = useMemo(() => new Map(seed.restaurants.map((r) => [r.id, r])), []);
   const myFollows = state.follows[seed.ME] ?? [];
+  const privacyOf = (id: string): Privacy => (id === seed.ME ? state.privacy : (seed.privacy[id] ?? { private: false, hideFromEveryone: false }));
+  const canSee = (id: string) => id === seed.ME || myFollows.includes(id) || !privacyOf(id).private;
 
   const stats = useCallback(
     (restaurantId: string): PlaceStats => {
@@ -133,7 +164,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     toggleFollow: (userId) =>
       setState((s) => {
         const mine = s.follows[seed.ME] ?? [];
-        return { ...s, follows: { ...s.follows, [seed.ME]: mine.includes(userId) ? mine.filter((u) => u !== userId) : [...mine, userId] } };
+        if (mine.includes(userId)) return { ...s, follows: { ...s.follows, [seed.ME]: mine.filter((u) => u !== userId) } };
+        // A private profile has to approve you first, so following it sends a request.
+        if (privacyOf(userId).private) {
+          const req = s.requests ?? [];
+          return { ...s, requests: req.includes(userId) ? req.filter((u) => u !== userId) : [...req, userId] };
+        }
+        return { ...s, follows: { ...s.follows, [seed.ME]: [...mine, userId] } };
       }),
     toggleWant: (restaurantId) =>
       setState((s) => {
@@ -145,6 +182,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }),
     setPrefs: (prefs) => setState((s) => ({ ...s, prefs })),
     addOrder: (order) => setState((s) => ({ ...s, orders: [...(s.orders ?? []), order] })),
+    standardOf: (id) => (id === seed.ME ? (state.prefs ?? OPEN_PREFS) : (seed.standards[id] ?? OPEN_PREFS)),
+    privacyOf,
+    canSee,
+    inEveryone: (r) => {
+      if (r.userId === seed.ME) return true;
+      if (!canSee(r.userId)) return false;
+      return myFollows.includes(r.userId) || !privacyOf(r.userId).hideFromEveryone;
+    },
+    addCheck: (input) => {
+      const check: HalalCheck = { id: `hc_${Date.now()}`, userId: seed.ME, createdAt: new Date().toISOString(), ...input };
+      setState((s) => ({ ...s, checks: [check, ...(s.checks ?? [])] }));
+      return check;
+    },
+    startPlan: (memberIds, placeIds) => {
+      const plan: Plan = { id: `pl_${Date.now()}`, memberIds: [seed.ME, ...memberIds.filter((m) => m !== seed.ME)], placeIds, votes: {}, createdAt: new Date().toISOString() };
+      setState((s) => ({ ...s, plans: [plan, ...(s.plans ?? [])] }));
+      return plan;
+    },
+    vote: (planId, placeId) =>
+      setState((s) => ({
+        ...s,
+        plans: (s.plans ?? []).map((p) => (p.id !== planId ? p : { ...p, votes: { ...p.votes, [seed.ME]: placeId } })),
+      })),
+    setPrivacy: (patch) => setState((s) => ({ ...s, privacy: { ...s.privacy, ...patch } })),
     reset: () => setState(initial),
   };
 

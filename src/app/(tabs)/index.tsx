@@ -21,6 +21,7 @@ const CARD_H = 118;
 
 const QUICK: { label: string; icon: IconName; go: () => void }[] = [
   { label: 'Near me', icon: 'navigate', go: () => router.push({ pathname: '/explore', params: { view: 'list' } }) },
+  { label: 'Group dinner', icon: 'users', go: () => router.push('/plan') },
   { label: 'Trending', icon: 'trend', go: () => router.push({ pathname: '/friends', params: { scope: 'all' } }) },
   { label: 'Want to try', icon: 'bookmark', go: () => router.push({ pathname: '/lists', params: { tab: 'want' } }) },
   { label: 'Open now', icon: 'clock', go: () => router.push({ pathname: '/explore', params: { view: 'list', open: '1' } }) },
@@ -28,7 +29,7 @@ const QUICK: { label: string; icon: IconName; go: () => void }[] = [
 
 export default function Feed() {
   const insets = useSafeAreaInsets();
-  const { ratings, isFriend, me, wantToTry, user, restaurant } = useStore();
+  const { ratings, isFriend, me, wantToTry, user, restaurant, inEveryone } = useStore();
   const recap = useMyRecap();
   const [scope, setScope] = useState<Scope>('friends');
   const [panel, setPanel] = useState<'bell' | 'menu' | null>(null);
@@ -36,9 +37,10 @@ export default function Feed() {
   const toggle = (p: NonNullable<typeof panel>) => setPanel((x) => (x === p ? null : p));
 
   const items = useMemo(() => {
-    const list = scope === 'friends' ? ratings.filter((r) => isFriend(r.userId) || r.userId === me.id) : ratings;
+    // Everyone leaves out private profiles and people who keep their ratings to their followers.
+    const list = scope === 'friends' ? ratings.filter((r) => isFriend(r.userId) || r.userId === me.id) : ratings.filter(inEveryone);
     return [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [ratings, scope, isFriend, me.id]);
+  }, [ratings, scope, isFriend, me.id, inEveryone]);
 
   // Notifications: likes and comments other people left on your posts.
   const notes = useMemo(() => {
@@ -167,6 +169,7 @@ export default function Feed() {
       </Popover>
       <Popover show={panel === 'menu'} top={top} right={PAD - 4}>
           <MenuItem label="Your halal standard" go={() => { setPanel(null); router.push({ pathname: '/welcome', params: { edit: '1' } }); }} />
+          <MenuItem label="Plan a group dinner" go={() => { setPanel(null); router.push('/plan'); }} />
           {recap && <MenuItem label={`Your ${recap.monthName} recap`} go={() => { setPanel(null); router.push('/recap'); }} />}
           <MenuItem label="Profile" go={() => { setPanel(null); router.push('/me'); }} />
       </Popover>

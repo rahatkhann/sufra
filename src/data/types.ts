@@ -21,10 +21,19 @@ export type HalalInfo = {
    * non-halal food; false when the kitchen keeps them apart (or has nothing non-halal).
    */
   crossContamination: boolean | null;
+  /**
+   * full: the whole menu is halal (the default).
+   * partial: only some items are halal. `items` says which; anything not listed isn't confirmed.
+   */
+  scope?: 'full' | 'partial';
+  /** Dish-level halal facts. `halal: false` marks something to skip, even at a fully halal place. */
+  items?: HalalItem[];
   note?: string;
   /** Where the halal info comes from. */
   source: { label: string; url: string };
 };
+
+export type HalalItem = { name: string; halal: boolean | null; note?: string };
 
 export type Restaurant = {
   id: string;
@@ -79,7 +88,7 @@ export type Comment = {
   createdAt: string;
 };
 
-export type HalalFilter = 'zabiha' | 'nonZabiha' | 'hand' | 'machine' | 'noAlcohol' | 'noPork' | 'noCross';
+export type HalalFilter = 'zabiha' | 'nonZabiha' | 'hand' | 'machine' | 'noAlcohol' | 'noPork' | 'noCross' | 'fullyHalal';
 
 /** Where a place's halal status comes from, for the "who do you trust" question. */
 export type TrustSource = 'HMS' | 'HFSAA' | 'otherCertifier' | 'team' | 'restaurant';
@@ -96,4 +105,48 @@ export type HalalPrefs = {
   trust: TrustSource[];
   /** Also hide places where a fact you care about isn't confirmed yet. */
   strict: boolean;
+  /** Skip places where only some items are halal. Optional so older saved standards still load. */
+  fullyHalalOnly?: boolean;
+};
+
+// ── Community halal checks ─────────────────────────────────────────────────
+
+/** How someone knows a place is still halal. */
+export type CheckHow = 'asked' | 'certificate' | 'sign' | 'supplier';
+/** What someone says changed. Flags never edit a listing; they ask the team to re-check it. */
+export type CheckFlag = 'notHalal' | 'certExpired' | 'alcohol' | 'pork' | 'menu' | 'other';
+
+export type HalalCheck = {
+  id: string;
+  userId: string;
+  restaurantId: string;
+  kind: 'confirm' | 'flag';
+  how?: CheckHow[];
+  flag?: CheckFlag;
+  note?: string;
+  /** A photo of the certificate or sign. */
+  photoUri?: string;
+  createdAt: string; // ISO
+};
+
+// ── Group dinner plans ─────────────────────────────────────────────────────
+
+export type Plan = {
+  id: string;
+  /** Everyone invited, you included. */
+  memberIds: string[];
+  /** The places on the vote, 2 or 3. */
+  placeIds: string[];
+  /** Who voted for what. One vote each. */
+  votes: Record<string, string>;
+  createdAt: string;
+};
+
+// ── Privacy ────────────────────────────────────────────────────────────────
+
+export type Privacy = {
+  /** Only followers you approve see your ratings and lists. */
+  private: boolean;
+  /** Keep your ratings out of the Everyone feed; followers still see them. */
+  hideFromEveryone: boolean;
 };

@@ -64,7 +64,7 @@ export default function Welcome() {
     },
     {
       title: 'What else is on the menu?',
-      body: 'Some halal places also serve pork, alcohol or wine.',
+      body: 'Some places also serve pork, alcohol or wine, and some only have a few halal items.',
       content: (
         <>
           <Group label="Pork">
@@ -74,6 +74,10 @@ export default function Welcome() {
           <Group label="Alcohol and wine">
             <Choice on={p.noAlcohol} onPress={() => set({ noAlcohol: true })} title="Skip places that serve alcohol or wine" />
             <Choice on={!p.noAlcohol} onPress={() => set({ noAlcohol: false })} title="Fine if they serve alcohol or wine" />
+          </Group>
+          <Group label="Halal menu">
+            <Choice on={!!p.fullyHalalOnly} onPress={() => set({ fullyHalalOnly: true })} title="Only places where everything is halal" />
+            <Choice on={!p.fullyHalalOnly} onPress={() => set({ fullyHalalOnly: false })} title="Places with some halal items are fine" detail="I’ll order the items marked halal." />
           </Group>
         </>
       ),

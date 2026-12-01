@@ -1,7 +1,7 @@
 // Restaurants are real (see the sources on each). People, ratings and
 // reviews are DEMO CONTENT written for the MTC demo, not real reviews.
 import certifiedData from './certified.json';
-import type { Rating, Restaurant, User } from './types';
+import type { HalalCheck, HalalPrefs, Privacy, Rating, Restaurant, User } from './types';
 
 export const ME = 'u_omar';
 
@@ -64,6 +64,12 @@ const curated: Restaurant[] = [
     dishes: ['hot dogs', 'popcorn chicken', 'hot chicken', 'fries', 'pastrami'],
     halal: { path: 'listed', verifiedAt: '2026-11', zabiha: null, slaughter: null, servesAlcohol: false, servesPork: false, crossContamination: null,
       note: 'Chicken, sausage and pastrami are halal. Management says the chili sauce is not, so skip it. Open till 2 a.m.',
+      items: [
+        { name: 'Chicken', halal: true },
+        { name: 'Sausage', halal: true },
+        { name: 'Pastrami', halal: true },
+        { name: 'Chili sauce', halal: false, note: 'Management says it isn’t halal.' },
+      ],
       source: zabihah('cbe2cd96-7767-11ef-95ae-6045bdeb9f57', 'dogs-chicks-los-angeles-ca') },
   },
   {
@@ -167,6 +173,51 @@ const curated: Restaurant[] = [
   },
 ];
 
+// ── Places where only some items are halal ─────────────────────────────────
+// Real LA restaurants that Zabihah lists as "Partially halal". Only the items a source names
+// are marked; everything else on their menu is unconfirmed, so the app says to ask first.
+
+const partial: Restaurant[] = [
+  {
+    id: 'r_rosemary', name: 'Rosemary Grill', cuisine: 'Mediterranean', neighborhood: 'West LA', address: '12231 Santa Monica Blvd',
+    price: 2, lat: 34.0426, lng: -118.4655, motif: 'grill',
+    dishes: ['chicken kabob', 'chicken shawarma', 'lamb chops', 'shawarma', 'kabob'],
+    halal: { path: 'listed', scope: 'partial', verifiedAt: '2026-11', zabiha: null, slaughter: null, servesAlcohol: false, servesPork: null, crossContamination: null,
+      items: [
+        { name: 'Chicken kabob', halal: true },
+        { name: 'Chicken shawarma', halal: true },
+        { name: 'Lamb chops', halal: true },
+      ],
+      note: 'Management says only the chicken kabob, chicken shawarma and lamb chops are halal.',
+      source: zabihah('cbdd324c-7767-11ef-95ae-6045bdeb9f57', 'rosemary-los-angeles-ca') },
+  },
+  {
+    id: 'r_massis', name: 'Massis Kabob', cuisine: 'Mediterranean', neighborhood: 'Century City', address: '10250 Santa Monica Blvd (Westfield Century City)',
+    price: 2, lat: 34.0584, lng: -118.4189, motif: 'grill',
+    dishes: ['chicken breast kabob', 'lamb chops', 'kabob'],
+    halal: { path: 'listed', scope: 'partial', verifiedAt: '2026-11', zabiha: null, slaughter: null, servesAlcohol: false, servesPork: null, crossContamination: null,
+      items: [
+        { name: 'Chicken breast kabob', halal: true },
+        { name: 'Lamb chops', halal: true },
+      ],
+      note: 'The listing says only the chicken breast and lamb chops are halal.',
+      source: zabihah('ca8d34eb-7767-11ef-95ae-6045bdeb9f57', 'massis-kabob-los-angeles-ca') },
+  },
+  {
+    id: 'r_jinos', name: 'Jino’s Pars', cuisine: 'Persian & Italian', neighborhood: 'Westchester', address: '5844 W Manchester Ave',
+    price: 2, lat: 33.9599, lng: -118.3862, motif: 'grill',
+    dishes: ['lamb kabob', 'chicken kabob', 'kabob', 'persian', 'italian'],
+    halal: { path: 'listed', scope: 'partial', verifiedAt: '2026-11', zabiha: null, slaughter: null, servesAlcohol: true, servesPork: null, crossContamination: null,
+      items: [
+        { name: 'Lamb', halal: true },
+        { name: 'Chicken', halal: true },
+        { name: 'Beef', halal: false },
+      ],
+      note: 'Zabihah reviewers were told the lamb and chicken are halal and the beef is not. Beer and wine are served.',
+      source: zabihah('ca367259-7767-11ef-95ae-6045bdeb9f57', 'jinos-pars-los-angeles-ca') },
+  },
+];
+
 // ── Certified places across the US ─────────────────────────────────────────
 // Imported from the public directories of two US halal certifiers, HMS and
 // HFSAA (see scripts/build-certified.mjs). Only what the certifier publishes
@@ -179,7 +230,7 @@ const CERTIFIERS = {
 
 type Imported = (typeof certifiedData.places)[number] & { meats: string[]; expires?: string };
 
-const curatedNames = new Set(curated.map((r) => r.name.toLowerCase()));
+const curatedNames = new Set([...curated, ...partial].map((r) => r.name.toLowerCase()));
 
 function fromCertifier(p: Imported): Restaurant {
   const cert = CERTIFIERS[p.c as 'hms' | 'hfsaa'];
@@ -213,6 +264,7 @@ function fromCertifier(p: Imported): Restaurant {
 
 export const restaurants: Restaurant[] = [
   ...curated,
+  ...partial,
   ...(certifiedData.places as Imported[]).filter((p) => !curatedNames.has(p.name.toLowerCase())).map(fromCertifier),
 ];
 
@@ -263,6 +315,7 @@ const raw: R[] = [
   ['u_moussa', 'r_jerusalem', 4.5, 12 * D, 'Fasoulya like my friend’s mom makes.'],
   ['u_mohammed', 'r_quebobs', 4, 12.5 * D, 'Lamb kebab and bean soup, good combo.'],
   ['u_rahat', 'r_alwatan', 5, 13 * D, 'Mixed tandoori, kheer to finish.'],
+  ['u_layla', 'r_rosemary', 4, 2.8 * D, 'Only the chicken kabob, chicken shawarma and lamb chops are halal here. Stick to those.', 'chicken shawarma'],
 ];
 
 export const ratings: Rating[] = raw.map(([userId, restaurantId, score, when, review, dish], i) => ({
@@ -287,3 +340,41 @@ export const ratings: Rating[] = raw.map(([userId, restaurantId, score, when, re
         ? [{ id: 'c2', userId: 'u_rahat', body: 'This is why I’m always tired.', createdAt: ago(12 * H) }]
         : [],
 }));
+
+// ── Demo: everyone's halal standard ────────────────────────────────────────
+// Demo content, so the group dinner planner has standards to combine. Real people set their own.
+
+const any: HalalPrefs = { zabihaOnly: false, handSlaughterOnly: false, noPork: false, noAlcohol: false, noCrossContamination: false, trust: ['HMS', 'HFSAA', 'otherCertifier', 'team', 'restaurant'], strict: false, fullyHalalOnly: false };
+
+export const standards: Record<string, HalalPrefs> = {
+  u_yasa: any,
+  u_moussa: { ...any, noPork: true, noAlcohol: true },
+  u_rahat: { ...any, zabihaOnly: true, noPork: true },
+  u_mohammed: { ...any, noPork: true },
+  u_ahmed: { ...any, noAlcohol: true },
+  u_layla: { ...any, fullyHalalOnly: true },
+  u_hamza: { ...any, handSlaughterOnly: true },
+  u_sumaya: { ...any, noAlcohol: true, fullyHalalOnly: true },
+  u_bilal: any,
+  u_noor: any,
+};
+
+// ── Demo: privacy settings ─────────────────────────────────────────────────
+
+export const privacy: Record<string, Privacy> = {
+  u_bilal: { private: true, hideFromEveryone: true },
+  u_noor: { private: false, hideFromEveryone: true },
+};
+
+// ── Demo: community halal checks ───────────────────────────────────────────
+// Demo content. Each one only repeats what the place's linked source already says, and none
+// of them flags a problem: a flag about a real restaurant should only ever come from a real visit.
+
+export const checks: HalalCheck[] = [
+  { id: 'hc_0', userId: 'u_mohammed', restaurantId: 'r_dogschicks', kind: 'confirm', how: ['asked'], note: 'Asked again: everything’s halal except the chili sauce.', createdAt: ago(3 * D) },
+  { id: 'hc_1', userId: 'u_rahat', restaurantId: 'r_zamzam', kind: 'confirm', how: ['asked'], note: 'Asked about the meat: HFSAA certified, hand-slaughtered.', createdAt: ago(6 * D) },
+  { id: 'hc_2', userId: 'u_moussa', restaurantId: 'r_jerusalem', kind: 'confirm', how: ['sign'], note: 'Halal sign is still up.', createdAt: ago(12 * D) },
+  { id: 'hc_3', userId: 'u_layla', restaurantId: 'r_papi', kind: 'confirm', how: ['asked'], note: 'Asked about the chicken and beef: both halal.', createdAt: ago(45 * D) },
+  { id: 'hc_4', userId: 'u_yasa', restaurantId: 'r_shandiz', kind: 'confirm', how: ['asked'], createdAt: ago(210 * D) },
+  { id: 'hc_5', userId: 'u_layla', restaurantId: 'r_rosemary', kind: 'confirm', how: ['asked'], note: 'Same three items are halal: chicken kabob, chicken shawarma, lamb chops.', createdAt: ago(2.8 * D) },
+];

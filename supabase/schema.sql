@@ -130,3 +130,71 @@ create policy "write own" on public.want_to_try for all using (auth.uid() = user
 -- Photos: create a public bucket named "photos" in Storage, then:
 -- create policy "upload own" on storage.objects for insert
 --   with check (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ── Group dinners, community checks, partly halal menus, privacy ──────────
+
+-- Partly halal places: which items are halal, and which to skip.
+alter table public.restaurants add column halal_scope text not null default 'full' check (halal_scope in ('full', 'partial'));
+-- [{ "name": "Lamb chops", "halal": true }, { "name": "Beef", "halal": false }]
+alter table public.restaurants add column halal_items jsonb not null default '[]';
+
+-- Privacy. A private profile's ratings still count toward averages, without a name.
+alter table public.profiles add column is_private boolean not null default false;
+alter table public.profiles add column hide_from_everyone boolean not null default false;
+-- Each person's halal standard, so a group dinner can combine them.
+alter table public.profiles add column halal_standard jsonb;
+
+create table public.follow_requests (
+  requester_id uuid not null references public.profiles on delete cascade,
+  target_id uuid not null references public.profiles on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (requester_id, target_id)
+);
+
+-- Community checks. A flag never edits a listing; the team re-checks it.
+create table public.halal_checks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles on delete cascade,
+  restaurant_id text not null references public.restaurants on delete cascade,
+  kind text not null check (kind in ('confirm', 'flag')),
+  how text[] not null default '{}',
+  flag text check (flag in ('notHalal', 'certExpired', 'alcohol', 'pork', 'menu', 'other')),
+  note text check (char_length(note) <= 500),
+  photo_path text,
+  created_at timestamptz not null default now(),
+  constraint flag_has_reason check (kind <> 'flag' or flag is not null)
+);
+
+create table public.plans (
+  id uuid primary key default gen_random_uuid(),
+  created_by uuid not null references public.profiles on delete cascade,
+  place_ids text[] not null check (array_length(place_ids, 1) between 2 and 3),
+  created_at timestamptz not null default now()
+);
+create table public.plan_members (
+  plan_id uuid not null references public.plans on delete cascade,
+  user_id uuid not null references public.profiles on delete cascade,
+  vote text,
+  primary key (plan_id, user_id)
+);
+
+alter table public.follow_requests enable row level security;
+alter table public.halal_checks enable row level security;
+alter table public.plans enable row level security;
+alter table public.plan_members enable row level security;
+
+create policy "see own" on public.follow_requests for select using (auth.uid() in (requester_id, target_id));
+create policy "send own" on public.follow_requests for insert with check (auth.uid() = requester_id);
+create policy "withdraw or answer" on public.follow_requests for delete using (auth.uid() in (requester_id, target_id));
+
+create policy "read all" on public.halal_checks for select using (true);
+create policy "write own" on public.halal_checks for insert with check (auth.uid() = user_id);
+
+create policy "members read" on public.plans for select
+  using (exists (select 1 from public.plan_members m where m.plan_id = id and m.user_id = auth.uid()));
+create policy "create own" on public.plans for insert with check (auth.uid() = created_by);
+create policy "members read" on public.plan_members for select
+  using (exists (select 1 from public.plan_members m where m.plan_id = plan_id and m.user_id = auth.uid()));
+create policy "creator adds" on public.plan_members for insert
+  with check (exists (select 1 from public.plans p where p.id = plan_id and p.created_by = auth.uid()));
+create policy "vote own" on public.plan_members for update using (auth.uid() = user_id) with check (auth.uid() = user_id);

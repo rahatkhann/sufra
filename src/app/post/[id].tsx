@@ -12,11 +12,23 @@ import { color, font, radius, space } from '../../theme';
 export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { ratings, user, comment, me } = useStore();
+  const { ratings, user, comment, me, canSee } = useStore();
   const rating = ratings.find((r) => r.id === id);
   const [draft, setDraft] = useState('');
 
   if (!rating) return null;
+  if (!canSee(rating.userId)) {
+    return (
+      <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top + space.xl, paddingHorizontal: space.lg, alignItems: 'center' }}>
+        <Icon name="lock" size={28} color={color.inkSoft} />
+        <T v="heading" style={{ marginTop: space.md }}>This post is private</T>
+        <T v="small" style={{ textAlign: 'center', marginTop: space.xs }}>Follow {user(rating.userId).name.split(' ')[0]} to see it.</T>
+        <Tap onPress={() => router.back()} style={{ marginTop: space.lg, height: 44, justifyContent: 'center' }}>
+          <T v="smallStrong" style={{ color: color.maroon }}>Go back</T>
+        </Tap>
+      </View>
+    );
+  }
 
   const send = () => {
     if (!draft.trim()) return;

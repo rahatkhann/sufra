@@ -20,10 +20,16 @@ A Next.js + Tailwind web version lives in [`web/`](web/README.md). It shares the
 - **Rate**: 1–5 in half steps, what you ordered, notes for friends, a photo. Posts to the feed.
 - **Lists**: Been (ranked by your scores), Want to try, and a leaderboard of the people you follow.
 - **Profiles**: top spots, recent ratings, follow / unfollow.
+- **Group dinner**: pick who's coming and Sufra combines everyone's halal standard (the strictest one wins), lists the places nearby that fit all of you, and lets you start a vote on two or three.
+- **Community checks**: anyone can confirm a place is still halal (asked the staff, saw the certificate, saw a sign) with an optional certificate photo, or flag a change. Checks fade as they age. Flags never edit a listing; they ask the team to re-check.
+- **Partly halal places**: dish-level halal. Places where only some items are halal say exactly which ones, the order menu won't add the rest, and anyone can choose "fully halal only" in their standard or with the Fully halal filter.
+- **Privacy**: a private profile (people request to follow) and an option to keep your ratings out of the Everyone feed. Private ratings still count toward averages, without a name.
 
 > **Data:** the 15 restaurants in `src/data/seed.ts` are real LA spots that publicly say they're fully halal. Each one links its source (Zabihah, Discover LA, Secret LA). Facts a source doesn't state (zabiha, slaughter method, alcohol) show as "Not confirmed yet" and never pass a filter. None are Sufra-verified yet, so they're marked "Sufra check pending"; the team should call each one before launch. Map pins are approximate.
 >
-> The people, ratings and reviews are **demo content** written for Demo Day, not real customer reviews.
+> Rosemary Grill, Massis Kabob and Jino's Pars are real LA places Zabihah lists as "Partially halal"; only the items their listings name are marked.
+>
+> The people, ratings, reviews, community checks, friends' halal standards and private profiles are **demo content** written for Demo Day, not real customer reviews. The seeded checks only repeat what each place's source already says, and none of them flag a problem.
 
 ## Run it
 

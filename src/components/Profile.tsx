@@ -9,14 +9,17 @@ import { FeedCard } from './FeedCard';
 import { Icon } from './Icon';
 import { PlaceRow } from './PlaceRow';
 import { RecapBanner } from './RecapBanner';
-import { Avatar, Button, Divider, T, Tap } from './ui';
+import { Avatar, Button, Divider, Switch, T, Tap } from './ui';
 
 export function Profile({ userId, back }: { userId: string; back?: boolean }) {
   const insets = useSafeAreaInsets();
-  const { user, ratings, follows, me, toggleFollow, restaurant, reset } = useStore();
+  const { user, ratings, follows, me, toggleFollow, restaurant, reset, canSee, privacyOf, requests } = useStore();
   const u = user(userId);
   const isMe = userId === me.id;
   const following = (follows[me.id] ?? []).includes(userId);
+  const requested = (requests ?? []).includes(userId);
+  const locked = !canSee(userId);
+  const isPrivate = privacyOf(userId).private;
 
   const theirs = useMemo(() => ratings.filter((r) => r.userId === userId), [ratings, userId]);
   const ranked = [...theirs].sort((a, b) => b.score - a.score);
@@ -47,9 +50,12 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
           <Avatar user={u} size={72} />
           <View style={{ flex: 1 }}>
             <T style={{ fontFamily: font.extrabold, fontSize: 22, lineHeight: 26, letterSpacing: -0.3 }}>{u.name}</T>
-            <T v="small">
-              @{u.handle} · {u.school} {u.year ?? ''}
-            </T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              {isPrivate && <Icon name="lock" size={13} color={color.inkSoft} />}
+              <T v="small">
+                @{u.handle} · {u.school} {u.year ?? ''}
+              </T>
+            </View>
           </View>
         </View>
         {u.bio ? (
@@ -71,26 +77,41 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
           ))}
         </View>
 
-        {topCuisine ? (
+        {!locked && topCuisine ? (
           <T v="small" style={{ marginTop: space.md }}>
             Eats the most <T v="smallStrong">{topCuisine}</T>
           </T>
         ) : null}
 
         {isMe && <StandardCard />}
+        {isMe && <PrivacyCard />}
         {isMe && <RecapBanner style={{ marginTop: space.lg }} />}
 
         {!isMe && (
           <Button
-            label={following ? 'Following' : 'Follow'}
-            kind={following ? 'secondary' : 'primary'}
+            label={following ? 'Following' : requested ? 'Requested' : isPrivate ? 'Request to follow' : 'Follow'}
+            kind={following || requested ? 'secondary' : 'primary'}
             onPress={() => toggleFollow(userId)}
             style={{ marginTop: space.lg }}
           />
         )}
+
+        {locked && (
+          <View style={{ alignItems: 'center', marginTop: space.xl, padding: space.xl, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line }}>
+            <Icon name="lock" size={24} color={color.inkSoft} />
+            <T v="heading" style={{ marginTop: space.sm }}>
+              This profile is private
+            </T>
+            <T v="small" style={{ textAlign: 'center', marginTop: space.xs }}>
+              {requested
+                ? `Request sent. Once ${u.name.split(' ')[0]} approves it, you’ll see their ratings and lists.`
+                : `Follow ${u.name.split(' ')[0]} to see their ratings and lists. Their scores still count toward each place’s average, without their name.`}
+            </T>
+          </View>
+        )}
       </View>
 
-      {ranked.length > 0 && (
+      {!locked && ranked.length > 0 && (
         <View style={{ marginTop: space.xl }}>
           <T v="eyebrow" style={{ paddingHorizontal: space.lg, marginBottom: space.xs }}>
             {isMe ? 'Your top spots' : `${u.name.split(' ')[0]}’s top spots`}
@@ -104,7 +125,7 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
         </View>
       )}
 
-      {recent.length > 0 && (
+      {!locked && recent.length > 0 && (
         <View style={{ marginTop: space.xl }}>
           <T v="eyebrow" style={{ paddingHorizontal: space.lg }}>
             Recent
@@ -151,6 +172,47 @@ function StandardCard() {
       <T v="small" style={{ marginTop: 4 }}>
         {prefs ? prefsSummary(prefs) : 'Not set yet. Places aren\u2019t tailored to you.'}
       </T>
+    </View>
+  );
+}
+
+function PrivacyCard() {
+  const { privacy, setPrivacy } = useStore();
+  const p = privacy ?? { private: false, hideFromEveryone: false };
+  return (
+    <View style={{ marginTop: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, backgroundColor: color.card }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.lg }}>
+        <Icon name="lock" size={18} color={color.maroon} />
+        <T v="bodyStrong">Privacy</T>
+      </View>
+      <Toggle
+        title="Private profile"
+        detail="Only followers you approve see your ratings and lists. Your scores still count toward each place’s average, without your name."
+        value={p.private}
+        onChange={(v) => setPrivacy({ private: v })}
+      />
+      <Toggle
+        title="Show my ratings in Everyone"
+        detail={p.private ? 'Off while your profile is private.' : 'When this is off, only your followers see your posts.'}
+        value={!p.private && !p.hideFromEveryone}
+        disabled={p.private}
+        onChange={(v) => setPrivacy({ hideFromEveryone: !v })}
+        last
+      />
+    </View>
+  );
+}
+
+function Toggle({ title, detail, value, onChange, disabled, last }: { title: string; detail: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean; last?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, paddingBottom: last ? space.lg : space.md }}>
+      <View style={{ flex: 1, opacity: disabled ? 0.5 : 1 }}>
+        <T v="smallStrong">{title}</T>
+        <T v="caption" style={{ marginTop: 2 }}>
+          {detail}
+        </T>
+      </View>
+      <Switch value={value} onChange={onChange} disabled={disabled} label={title} />
     </View>
   );
 }

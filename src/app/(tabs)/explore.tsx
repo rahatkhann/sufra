@@ -7,12 +7,13 @@ import { Icon } from '../../components/Icon';
 import { PlaceRow } from '../../components/PlaceRow';
 import { PlacesMap } from '../../components/PlacesMap';
 import { Chip, Divider, Segmented, T, Tap, dot, priceLabel } from '../../components/ui';
-import { ANCHORS, type Anchor, fmtMiles, matchedDish, matchesFilters, matchesQuery, milesFrom, useStore } from '../../data/store';
+import { ANCHORS, type Anchor, fmtMiles, isPartial, matchedDish, matchesFilters, matchesQuery, milesFrom, useStore } from '../../data/store';
 import type { HalalFilter } from '../../data/types';
 import { usePrefs } from '../../data/usePrefs';
 import { color, font, radius, space } from '../../theme';
 
 const FILTERS: { key: HalalFilter; label: string; excludes?: HalalFilter }[] = [
+  { key: 'fullyHalal', label: 'Fully halal' },
   { key: 'zabiha', label: 'Zabiha', excludes: 'nonZabiha' },
   { key: 'nonZabiha', label: 'Non-zabiha', excludes: 'zabiha' },
   { key: 'hand', label: 'Hand-slaughtered', excludes: 'machine' },
@@ -201,7 +202,7 @@ export default function Explore() {
               <PlaceRow
                 place={item}
                 rank={index + 1}
-                subtitle={dot(dish && `${dish[0].toUpperCase()}${dish.slice(1)}`, item.cuisine, fmtMiles(item._miles), priceLabel(item.price), item.neighborhood)}
+                subtitle={dot(dish && `${dish[0].toUpperCase()}${dish.slice(1)}`, isPartial(item) && 'Some items halal', item.cuisine, fmtMiles(item._miles), priceLabel(item.price), item.neighborhood)}
               />
             );
           }}
