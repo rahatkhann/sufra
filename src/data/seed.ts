@@ -6,7 +6,7 @@ import type { HalalCheck, HalalPrefs, Privacy, Rating, Restaurant, User } from '
 export const ME = 'u_omar';
 
 export const users: User[] = [
-  { id: 'u_omar', name: 'Omar Haddad', handle: 'omar', school: 'USC', year: "'28", bio: 'Will drive 40 minutes for good shawarma.', tint: '#C9B79C' },
+  { id: 'u_omar', name: 'Abdulhadi', handle: 'abdulhadi', school: 'USC', year: "'28", bio: 'Will drive 40 minutes for good shawarma.', tint: '#C9B79C' },
   { id: 'u_yasa', name: 'Amir Mamoon', handle: 'amir', school: 'USC', bio: 'Sufra team.', tint: '#D9A68C' },
   { id: 'u_moussa', name: 'Azam Modan', handle: 'azam', school: 'USC', bio: 'Sufra team.', tint: '#9FB0A0' },
   { id: 'u_rahat', name: 'Rahat Khan', handle: 'rahat', school: 'USC', bio: 'Sufra team.', tint: '#C4A9C9' },
@@ -19,7 +19,7 @@ export const users: User[] = [
   { id: 'u_noor', name: 'Noor Siddiqui', handle: 'noor', school: 'UCLA', bio: 'Collecting chai spots.', tint: '#D4B6A0' },
 ];
 
-/** Who follows whom. Omar follows the team plus a couple of others. */
+/** Who follows whom. Abdulhadi follows the team plus a couple of others. */
 export const follows: Record<string, string[]> = {
   u_omar: ['u_yasa', 'u_moussa', 'u_rahat', 'u_mohammed', 'u_ahmed', 'u_layla', 'u_hamza'],
   u_yasa: ['u_omar', 'u_moussa', 'u_ahmed', 'u_rahat'],
@@ -296,8 +296,8 @@ const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 type R = [user: string, place: string, score: number, when: number, review?: string, dish?: string];
 
 const raw: R[] = [
-  ['u_ahmed', 'r_nomad', 5, 0.5 * H, 'HFSAA certified and no alcohol on the menu. Get the scallion pancakes for the table.', 'scallion pancakes'],
-  ['u_rahat', 'r_hiho', 4, 1 * H, 'The restaurant says the beef is halal. Skipped the chicken since it isn’t confirmed.', 'cheeseburger'],
+  ['u_rahat', 'r_nomad', 5, 0.5 * H, 'HFSAA certified and no alcohol on the menu. Get the scallion pancakes for the table.', 'scallion pancakes'],
+  ['u_moussa', 'r_hiho', 4, 1 * H, 'The restaurant says the beef is halal. Skipped the chicken since it isn’t confirmed.', 'cheeseburger'],
   ['u_yasa', 'r_fatimas', 5, 2 * H, 'Birria tacos AND shawarma on one menu. Worth the drive to Downey.', 'birria tacos'],
   ['u_moussa', 'r_anwars', 4.5, 5 * H, 'Ten minutes from campus on the J line. Generous plates.', 'shawarma plate'],
   ['u_rahat', 'r_biriyani', 5, 9 * H, 'The biryani is the move. Big portions, easy on the wallet.', 'biryani'],
