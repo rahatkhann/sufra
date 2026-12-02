@@ -20,17 +20,15 @@ const items: { name: string; label: string; icon: IconName }[] = [
 const PATHS: Record<string, string> = { index: '/', lists: '/lists', explore: '/explore', me: '/me' };
 
 /**
- * Switching tabs: the new section fades up quickly (like chess.com's tab bar), drifting in a few
- * pixels from the side it sits on, so a swipe and a tap both read as moving along the bar.
+ * Switching tabs: a soft dissolve. The old section fades out as the new one fades in, crossing
+ * briefly in the middle, so one screen melts into the next instead of cutting or sliding.
  */
-const SHIFT = 16;
 const tabTransition = {
-  transitionSpec: { animation: 'timing' as const, config: { duration: 200, easing: Easing.bezier(0.23, 1, 0.32, 1) } },
+  transitionSpec: { animation: 'timing' as const, config: { duration: 340, easing: Easing.bezier(0.4, 0, 0.2, 1) } },
   sceneStyleInterpolator: ({ current }: { current: { progress: { interpolate: (c: { inputRange: number[]; outputRange: number[] }) => unknown } } }) => ({
     sceneStyle: {
-      // The old screen is gone by the halfway point; the new one fades up from there, so the two never overlap.
-      opacity: current.progress.interpolate({ inputRange: [-1, -0.5, 0, 0.5, 1], outputRange: [0, 0, 1, 0, 0] }),
-      transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-SHIFT, 0, SHIFT] }) }],
+      // Each screen is fully faded by 60% of the way, so the overlap stays short and text never doubles up.
+      opacity: current.progress.interpolate({ inputRange: [-1, -0.6, 0, 0.6, 1], outputRange: [0, 0, 1, 0, 0] }),
     },
   }),
 };

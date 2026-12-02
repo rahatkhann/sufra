@@ -90,7 +90,7 @@ feedback or explain a change. If it can't name one of those, it doesn't ship.
 
 | Moment | How often | Motion |
 |---|---|---|
-| Bottom tab switch (tap or swipe) | 100+ a day | The old section drops out, the new one fades up and drifts 16px in from the side it sits on, 200ms, `EASE_OUT`. Swipe left or right anywhere on a tab to move along the bar; rows that scroll sideways and the map keep their own drags. |
+| Bottom tab switch (tap or swipe) | 100+ a day | A soft dissolve: the old section fades out as the new one fades in, crossing briefly in the middle, 340ms, `EASE_IN_OUT`. No slide. Swipe left or right anywhere on a tab to move along the bar; rows that scroll sideways and the map keep their own drags. |
 | Scrolling, typing | constant | None. |
 | Any press (rows, buttons, chips) | tens a day | Scale to 0.97 in 120ms, `EASE_OUT`. Feedback on press-in. |
 | Segmented control (`PillSwitch`, `Segmented`) | tens a day | The pill or underline slides to the pick, 280ms, `CSS_SETTLE`. Leading edge leaves first, trailing edge follows 60–70ms later, so it stretches and settles. Selection haptic. |
@@ -116,7 +116,7 @@ Curves and springs (from `src/motion.ts`; building blocks in `src/components/mot
 - `CSS_SETTLE = cubic-bezier(0.3, 1.35, 0.5, 1)`: a small overshoot that settles, for things
   sliding into place (pills, underlines, digits, checks).
 - `SPRING` for anything the finger drags.
-- Never `ease-in`. Never `scale(0)`. Feedback stays under 300ms; only the first-open intro runs longer.
+- Never `ease-in`. Never `scale(0)`. Feedback stays under 300ms; only the first-open intro and the tab dissolve (340ms) run longer.
 
 Rules:
 - Animate `transform`, `opacity`, colours and blur. The one exception is a segmented indicator's
