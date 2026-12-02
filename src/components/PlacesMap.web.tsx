@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { holdSwipe } from './SwipeTabs';
 import { PanResponder, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -39,6 +40,7 @@ export function PlacesMap({ places, center = CAMPUS }: { places: Restaurant[]; c
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) + Math.abs(g.dy) > 4,
         onPanResponderGrant: () => {
+          holdSwipe();
           start.current = viewRef.current;
         },
         onPanResponderMove: (_, g) => {

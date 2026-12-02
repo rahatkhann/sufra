@@ -1,9 +1,10 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, usePathname } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { View } from 'react-native';
+import { Easing, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '../../components/Icon';
+import { SwipeTabs } from '../../components/SwipeTabs';
 import { T, Tap } from '../../components/ui';
 import { useStore } from '../../data/store';
 import { color, font, space } from '../../theme';
@@ -16,16 +17,45 @@ const items: { name: string; label: string; icon: IconName }[] = [
   { name: 'me', label: 'Profile', icon: 'person' },
 ];
 
+const PATHS: Record<string, string> = { index: '/', lists: '/lists', explore: '/explore', me: '/me' };
+
+/**
+ * Switching tabs: the new section fades up quickly (like chess.com's tab bar), drifting in a few
+ * pixels from the side it sits on, so a swipe and a tap both read as moving along the bar.
+ */
+const SHIFT = 16;
+const tabTransition = {
+  transitionSpec: { animation: 'timing' as const, config: { duration: 200, easing: Easing.bezier(0.23, 1, 0.32, 1) } },
+  sceneStyleInterpolator: ({ current }: { current: { progress: { interpolate: (c: { inputRange: number[]; outputRange: number[] }) => unknown } } }) => ({
+    sceneStyle: {
+      // The old screen is gone by the halfway point; the new one fades up from there, so the two never overlap.
+      opacity: current.progress.interpolate({ inputRange: [-1, -0.5, 0, 0.5, 1], outputRange: [0, 0, 1, 0, 0] }),
+      transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-SHIFT, 0, SHIFT] }) }],
+    },
+  }),
+};
+
 export default function TabsLayout() {
   const { ready, prefs } = useStore();
+  const path = usePathname();
   // First open: ask for the halal standard before showing any places.
   if (ready && prefs == null) return <Redirect href="/welcome" />;
+  const here = Math.max(0, items.findIndex((i) => PATHS[i.name] === path));
+  const swipe = (dir: 1 | -1) => {
+    const next = items[here + dir];
+    if (next) router.navigate(PATHS[next.name] as never);
+  };
   return (
-    <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.paper } }} tabBar={(props) => <TabBar {...props} />}>
-      {items.map((i) => (
-        <Tabs.Screen key={i.name} name={i.name} />
-      ))}
-    </Tabs>
+    <SwipeTabs onSwipe={swipe}>
+      <Tabs
+        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.paper }, ...(tabTransition as object) }}
+        tabBar={(props) => <TabBar {...props} />}
+      >
+        {items.map((i) => (
+          <Tabs.Screen key={i.name} name={i.name} />
+        ))}
+      </Tabs>
+    </SwipeTabs>
   );
 }
 

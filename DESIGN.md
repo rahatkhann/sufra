@@ -90,7 +90,7 @@ feedback or explain a change. If it can't name one of those, it doesn't ship.
 
 | Moment | How often | Motion |
 |---|---|---|
-| Bottom tab switch | 100+ a day | **None.** Tabs are peers. |
+| Bottom tab switch (tap or swipe) | 100+ a day | The old section drops out, the new one fades up and drifts 16px in from the side it sits on, 200ms, `EASE_OUT`. Swipe left or right anywhere on a tab to move along the bar; rows that scroll sideways and the map keep their own drags. |
 | Scrolling, typing | constant | None. |
 | Any press (rows, buttons, chips) | tens a day | Scale to 0.97 in 120ms, `EASE_OUT`. Feedback on press-in. |
 | Segmented control (`PillSwitch`, `Segmented`) | tens a day | The pill or underline slides to the pick, 280ms, `CSS_SETTLE`. Leading edge leaves first, trailing edge follows 60–70ms later, so it stretches and settles. Selection haptic. |

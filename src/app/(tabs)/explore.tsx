@@ -11,6 +11,7 @@ import { ANCHORS, type Anchor, fmtMiles, isPartial, matchedDish, matchesFilters,
 import type { HalalFilter } from '../../data/types';
 import { usePrefs } from '../../data/usePrefs';
 import { color, font, radius, space } from '../../theme';
+import { holdSwipe } from '../../components/SwipeTabs';
 
 const FILTERS: { key: HalalFilter; label: string; excludes?: HalalFilter }[] = [
   { key: 'fullyHalal', label: 'Fully halal' },
@@ -133,14 +134,14 @@ export default function Explore() {
         </View>
       )}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, height: 36, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.sm, alignItems: 'center' }}>
+      <ScrollView horizontal onScrollBeginDrag={holdSwipe} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, height: 36, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.sm, alignItems: 'center' }}>
         <Chip label="Certified" active={certifiedOnly} onPress={() => setCertifiedOnly((v) => !v)} />
         {FILTERS.map((f) => (
           <Chip key={f.key} label={f.label} active={filters.has(f.key)} onPress={() => toggle(f)} />
         ))}
       </ScrollView>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.lg, alignItems: 'center' }}>
+      <ScrollView horizontal onScrollBeginDrag={holdSwipe} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.lg, alignItems: 'center' }}>
         <T v="eyebrow">Near</T>
         <Segmented
           size="sm"

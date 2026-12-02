@@ -14,6 +14,7 @@ import { useStore } from '../../data/store';
 import { useMyRecap } from '../../data/useRecap';
 import { CSS_EASE_OUT, duration } from '../../motion';
 import { color, font, PAD, radius, space } from '../../theme';
+import { holdSwipe } from '../../components/SwipeTabs';
 
 type Scope = 'friends' | 'everyone';
 const CARD_W = 158;
@@ -112,7 +113,7 @@ export default function Feed() {
             </Tap>
 
             {/* 3. Quick actions */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space.md, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: PAD, gap: space.sm }}>
+            <ScrollView horizontal onScrollBeginDrag={holdSwipe} showsHorizontalScrollIndicator={false} style={{ marginTop: space.md, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: PAD, gap: space.sm }}>
               {QUICK.map((q) => (
                 <Tap key={q.label} haptic onPress={q.go} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 13, borderRadius: radius.pill, backgroundColor: color.maroon }}>
                   <Icon name={q.icon} size={14} color={color.white} strokeWidth={1.9} />
@@ -123,7 +124,7 @@ export default function Feed() {
 
             {/* 4. Your lists */}
             <SectionHead title="Your lists" right={<Link label="See all" onPress={() => router.push('/lists')} />} />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={CARD_W + 10} decelerationRate="fast" contentContainerStyle={{ paddingHorizontal: PAD, gap: 10 }}>
+            <ScrollView horizontal onScrollBeginDrag={holdSwipe} showsHorizontalScrollIndicator={false} snapToInterval={CARD_W + 10} decelerationRate="fast" contentContainerStyle={{ paddingHorizontal: PAD, gap: 10 }}>
               {lists.map((l) => (
                 <Tap key={l.key} onPress={l.go} accessibilityLabel={`${l.title}, ${l.sub}`} style={{ width: CARD_W, height: CARD_H, borderRadius: radius.md, overflow: 'hidden' }}>
                   <Photo uri={l.photo} width={CARD_W} height={CARD_H} alt={l.title} />

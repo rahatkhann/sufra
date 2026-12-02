@@ -6,6 +6,7 @@ import { useStore } from '../data/store';
 import type { Restaurant } from '../data/types';
 import { color, font, radius, space } from '../theme';
 import { Pin, PinCard } from './PinCard';
+import { holdSwipe } from './SwipeTabs';
 
 // With ~600 places nationwide, drawing every custom marker makes the map
 // crawl. We only draw what's inside the visible region, capped, and say so.
@@ -31,6 +32,7 @@ export function PlacesMap({ places, center }: { places: Restaurant[]; center: { 
   return (
     <View style={{ flex: 1 }}>
       <MapView
+        onPanDrag={holdSwipe}
         key={`${center.lat},${center.lng}`}
         style={{ flex: 1 }}
         initialRegion={initial}

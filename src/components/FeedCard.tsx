@@ -7,6 +7,7 @@ import { color, font, PAD, radius, space } from '../theme';
 import { Icon } from './Icon';
 import { Pop, Ticker } from './motion';
 import { Avatar, Photo, Score, T, Tap } from './ui';
+import { holdSwipe } from './SwipeTabs';
 
 const SQUARE = 122;
 
@@ -64,7 +65,7 @@ export function FeedCard({ rating }: { rating: Rating; showArt?: boolean }) {
         </Tap>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space.md, marginHorizontal: -PAD, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: PAD, gap: space.sm }}>
+      <ScrollView horizontal onScrollBeginDrag={holdSwipe} showsHorizontalScrollIndicator={false} style={{ marginTop: space.md, marginHorizontal: -PAD, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: PAD, gap: space.sm }}>
         {(photos.length ? photos : [undefined]).map((uri, i) => (
           <Tap key={uri ?? i} onPress={openPlace} accessibilityLabel={`Photos of ${place.name}`}>
             <Photo uri={uri} width={SQUARE} height={SQUARE} alt={`${rating.dish ?? 'Food'} at ${place.name}`} />
