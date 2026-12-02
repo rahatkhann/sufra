@@ -73,7 +73,7 @@ export default function RestaurantScreen() {
           {gallery.photos.length > 0 ? (
             <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32}>
               {gallery.photos.map((p, i) => (
-                <View key={p.uri + i} style={{ width, height: GALLERY_H + insets.top }}>
+                <View key={String(p.uri) + i} style={{ width, height: GALLERY_H + insets.top }}>
                   <PhotoFill uri={p.uri} width={width} height={GALLERY_H + insets.top} alt={`Photo ${i + 1} of ${place.name}`} />
                 </View>
               ))}
@@ -237,7 +237,7 @@ export default function RestaurantScreen() {
   );
 }
 
-function PhotoFill({ uri, width, height, alt }: { uri: string; width: number; height: number; alt: string }) {
+function PhotoFill({ uri, width, height, alt }: { uri: string | number; width: number; height: number; alt: string }) {
   return (
     <View style={{ width, height }}>
       <Photo uri={uri} width={width} height={height} alt={alt} />

@@ -54,7 +54,7 @@ export function HalalPanel({ halal }: { halal: HalalInfo }) {
     certified: { eyebrow: 'Certified halal', title: halal.certifier ?? 'Certified', icon: 'seal' as const, fg: color.ink, bg: color.sunken },
     team: { eyebrow: 'Verified by the Sufra team', title: 'Confirmed with the restaurant', icon: 'shield' as const, fg: color.olive, bg: color.oliveTint },
     listed: {
-      eyebrow: halal.scope === 'partial' ? 'Only some items are halal' : 'Restaurant says fully halal',
+      eyebrow: halal.scope === 'partial' ? 'Only some items confirmed halal' : 'Restaurant says fully halal',
       title: 'Sufra check pending',
       icon: 'shield' as const,
       fg: color.ink,
@@ -108,9 +108,10 @@ export function HalalPanel({ halal }: { halal: HalalInfo }) {
           {shownItems.map((it) => (
             <View key={it.name} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 10 }}>
               <Icon name={it.halal ? 'check' : 'x'} size={16} color={it.halal ? color.olive : color.maroon} strokeWidth={2.2} />
-              <T v="bodyStrong" style={{ flex: 1 }}>
-                {it.name}
-              </T>
+              <View style={{ flex: 1 }}>
+                <T v="bodyStrong">{it.name}</T>
+                {it.note ? <T v="caption">{it.note}</T> : null}
+              </View>
               <T v="small" style={{ color: it.halal ? color.inkSoft : color.maroon }}>
                 {it.halal ? 'Halal' : it.halal === false ? 'Not halal' : UNKNOWN}
               </T>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import { placePhotos } from './placePhotos';
 import type { Rating, Restaurant } from './types';
 
 /**
@@ -39,7 +40,7 @@ export const setPhotoSource = (s: PhotoSource) => {
 /** Whether a public photo provider is configured for this build. */
 export const publicPhotosConfigured = () => source !== edgeFunctionSource || (!!FUNCTIONS_URL && !!ANON);
 
-export type GalleryPhoto = { uri: string; credit: string };
+export type GalleryPhoto = { uri: string | number; credit: string };
 
 /**
  * Loads public photos once when the restaurant page opens (one call per visit).
@@ -66,7 +67,9 @@ export function useGalleryPhotos(place: Restaurant | undefined, friendRatings: R
         kind: 'public',
         photos: publicPhotos.map((p) => ({ uri: p.url, credit: p.author ? `Photo by ${p.author} · ${p.source}` : `Photo via ${p.source}` })),
       };
+    const bundled = place ? (placePhotos[place.id] ?? []) : [];
+    if (bundled.length) return { loading: false, kind: 'public', photos: bundled.map((uri) => ({ uri, credit: `Photo of ${place!.name}` })) };
     const mine = friendRatings.filter((r) => r.photoUri).map((r) => ({ uri: r.photoUri!, credit: `Photo by ${userName(r.userId)} · Sufra` }));
     return { loading: publicPhotos === null, kind: mine.length ? 'friends' : 'none', photos: mine };
-  }, [publicPhotos, friendRatings, userName]);
+  }, [publicPhotos, friendRatings, userName, place]);
 }

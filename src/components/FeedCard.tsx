@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
+import { placePhotos } from '../data/placePhotos';
 import { fmtMiles, milesFrom, rankOf, timeAgo, useStore } from '../data/store';
 import type { Rating } from '../data/types';
 import { color, font, PAD, radius, space } from '../theme';
@@ -27,8 +28,8 @@ export function FeedCard({ rating }: { rating: Rating; showArt?: boolean }) {
   const withNames = (rating.withIds ?? []).map((id) => (id === me.id ? 'you' : user(id)?.name.split(' ')[0])).filter(Boolean);
   const openPlace = () => router.push(`/restaurant/${place.id}`);
   // This post's photo first, then other people's photos of the same place.
-  const photos = [rating.photoUri, ...ratings.filter((r) => r.restaurantId === place.id && r.id !== rating.id).map((r) => r.photoUri)]
-    .filter((x): x is string => !!x)
+  const photos = [rating.photoUri, ...ratings.filter((r) => r.restaurantId === place.id && r.id !== rating.id).map((r) => r.photoUri), ...(placePhotos[place.id] ?? [])]
+    .filter((x): x is string | number => !!x)
     .slice(0, 4);
   const ago = timeAgo(rating.createdAt);
 

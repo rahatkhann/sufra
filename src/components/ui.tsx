@@ -399,8 +399,8 @@ export function Reveal({ trigger, children, fromScale = 0.92, fade = true, ms = 
 
 // ── Photo: a user photo, or a plain empty slot with a small camera ─────────
 
-export function Photo({ uri, width, height, alt }: { uri?: string; width: number | `${number}%`; height: number; alt: string }) {
-  if (uri) return <Image source={{ uri }} accessibilityLabel={alt} style={{ width, height, borderRadius: radius.photo, backgroundColor: color.photo }} contentFit="cover" />;
+export function Photo({ uri, width, height, alt }: { uri?: string | number | object; width: number | `${number}%`; height: number; alt: string }) {
+  if (uri) return <Image source={typeof uri === 'string' ? { uri } : uri} accessibilityLabel={alt} style={{ width, height, borderRadius: radius.photo, backgroundColor: color.photo }} contentFit="cover" />;
   return (
     <View accessibilityLabel={`No photo yet: ${alt}`} style={{ width, height, borderRadius: radius.photo, backgroundColor: color.photo, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name="camera" size={20} color={color.faint} />

@@ -15,6 +15,7 @@ import { useMyRecap } from '../../data/useRecap';
 import { CSS_EASE_OUT, duration } from '../../motion';
 import { color, font, PAD, radius, space } from '../../theme';
 import { holdSwipe } from '../../components/SwipeTabs';
+import { placePhotos } from '../../data/placePhotos';
 
 type Scope = 'friends' | 'everyone';
 const CARD_W = 158;
@@ -57,13 +58,14 @@ export default function Feed() {
 
   const mine = ratings.filter((r) => r.userId === me.id);
   const want = wantToTry[me.id] ?? [];
-  const firstPhoto = (ids: string[]) => ratings.find((r) => ids.includes(r.restaurantId) && r.photoUri)?.photoUri;
+  const firstPhoto = (ids: string[]): string | number | undefined =>
+    ratings.find((r) => ids.includes(r.restaurantId) && r.photoUri)?.photoUri ?? ids.map((id) => placePhotos[id]?.[0]).find((x) => x != null);
   const lists = [
     recap && { key: 'recap', title: `Your ${recap.monthName}`, sub: `${recap.places} spots · ${recap.cuisines.length} cuisines`, photo: firstPhoto(recap.ratings.map((r) => r.restaurantId)), go: () => router.push('/recap') },
     { key: 'been', title: 'Been', sub: `${new Set(mine.map((r) => r.restaurantId)).size} spots ranked`, photo: firstPhoto(mine.map((r) => r.restaurantId)), go: () => router.push({ pathname: '/lists', params: { tab: 'been' } }) },
     { key: 'want', title: 'Want to try', sub: `${want.length} saved`, photo: firstPhoto(want), go: () => router.push({ pathname: '/lists', params: { tab: 'want' } }) },
     { key: 'board', title: 'Leaderboard', sub: 'You and your friends', photo: undefined, go: () => router.push({ pathname: '/lists', params: { tab: 'board' } }) },
-  ].filter(Boolean) as { key: string; title: string; sub: string; photo?: string; go: () => void }[];
+  ].filter(Boolean) as { key: string; title: string; sub: string; photo?: string | number; go: () => void }[];
 
   const top = insets.top + space.sm + 50;
 

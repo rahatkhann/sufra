@@ -141,6 +141,14 @@ const curated: Restaurant[] = [
       source: zabihah('ca75d47c-7767-11ef-95ae-6045bdeb9f57', 'the-hummus-hawthorne-ca') },
   },
   {
+    id: 'r_nomad', name: 'Nomad Asian Bistro', cuisine: 'Chinese', neighborhood: 'Long Beach', address: '6563 E Pacific Coast Hwy',
+    price: 2, lat: 33.7619, lng: -118.1341, motif: 'noodle',
+    dishes: ['scallion pancake', 'orange chicken', 'fried rice', 'noodles', 'chinese'],
+    halal: { path: 'certified', certifier: 'HFSAA', verifiedAt: '2026-12', zabiha: null, slaughter: 'hand', servesAlcohol: false, servesPork: false, crossContamination: null,
+      note: 'Listed as certified by HFSAA. Its Zabihah listing says all food is certified halal, hand-slaughtered, and no alcohol is allowed.',
+      source: zabihah('0fde1c43-8aeb-4e80-abe5-4e459ff82f9b', 'nomad-asian-long-beach-ca') },
+  },
+  {
     id: 'r_zamzam', name: 'Zam Zam Foods', cuisine: 'Pakistani', neighborhood: 'Hawthorne', address: '13645 S Inglewood Ave',
     price: 2, lat: 33.9070, lng: -118.3610, motif: 'bowl',
     dishes: ['karachi biryani', 'biryani', 'goat biryani', 'chandan kabab', 'tandoori chicken'],
@@ -178,6 +186,19 @@ const curated: Restaurant[] = [
 // are marked; everything else on their menu is unconfirmed, so the app says to ask first.
 
 const partial: Restaurant[] = [
+  {
+    id: 'r_hiho', name: 'HiHo Cheeseburger', cuisine: 'Burgers', neighborhood: 'Santa Monica', address: '1320 2nd St',
+    price: 2, lat: 34.0156, lng: -118.4969, motif: 'burger',
+    dishes: ['cheeseburger', 'burger', 'wagyu burger', 'fries'],
+    halal: { path: 'listed', scope: 'partial', verifiedAt: '2026-12', zabiha: null, slaughter: null, servesAlcohol: true, servesPork: null, crossContamination: null,
+      items: [
+        { name: 'Beef patties', halal: true, note: 'The restaurant says its beef is halal (First Light Farms).' },
+        { name: 'Chicken', halal: null, note: 'A reviewer was told it isn’t halal.' },
+        { name: 'Cheese and buns', halal: null, note: 'Staff told a reviewer they aren’t halal certified.' },
+      ],
+      note: 'The restaurant says all its meat is halal, and its beef comes from First Light Farms. Reviewers report the chicken isn’t halal and the cheese and buns aren’t certified. Alcohol is served.',
+      source: zabihah('cb9fc396-7767-11ef-95ae-6045bdeb9f57', 'hiho-cheeseburger-santa-monica-ca') },
+  },
   {
     id: 'r_rosemary', name: 'Rosemary Grill', cuisine: 'Mediterranean', neighborhood: 'West LA', address: '12231 Santa Monica Blvd',
     price: 2, lat: 34.0426, lng: -118.4655, motif: 'grill',
@@ -275,6 +296,8 @@ const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 type R = [user: string, place: string, score: number, when: number, review?: string, dish?: string];
 
 const raw: R[] = [
+  ['u_ahmed', 'r_nomad', 5, 0.5 * H, 'HFSAA certified and no alcohol on the menu. Get the scallion pancakes for the table.', 'scallion pancakes'],
+  ['u_rahat', 'r_hiho', 4, 1 * H, 'The restaurant says the beef is halal. Skipped the chicken since it isn’t confirmed.', 'cheeseburger'],
   ['u_yasa', 'r_fatimas', 5, 2 * H, 'Birria tacos AND shawarma on one menu. Worth the drive to Downey.', 'birria tacos'],
   ['u_moussa', 'r_anwars', 4.5, 5 * H, 'Ten minutes from campus on the J line. Generous plates.', 'shawarma plate'],
   ['u_rahat', 'r_biriyani', 5, 9 * H, 'The biryani is the move. Big portions, easy on the wallet.', 'biryani'],
