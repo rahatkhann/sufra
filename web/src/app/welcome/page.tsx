@@ -35,7 +35,7 @@ function Welcome() {
       content: null,
     },
     {
-      title: 'How strict are you on meat?',
+      title: 'What is your halal preference?',
       content: (
         <>
           <Group label="Meat">

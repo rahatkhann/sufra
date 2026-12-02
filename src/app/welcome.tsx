@@ -48,7 +48,7 @@ export default function Welcome() {
   const steps: { title: string; body?: string; content: ReactNode; canNext?: boolean }[] = [
     { title: INTRO_TITLE, content: null },
     {
-      title: 'How strict are you on meat?',
+      title: 'What is your halal preference?',
       content: (
         <>
           <Group label="Meat">
