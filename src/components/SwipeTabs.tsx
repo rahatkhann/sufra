@@ -40,6 +40,7 @@ function inSidewaysScroller(el: Element | null, root: Element) {
 export function SwipeTabs({ children, onSwipe }: { children: ReactNode; onSwipe: (dir: 1 | -1) => void }) {
   const start = useRef<Start>(null);
   const box = useRef<unknown>(null);
+  const swallowClick = useRef(false);
   const cb = useRef(onSwipe);
   cb.current = onSwipe;
 
@@ -55,6 +56,8 @@ export function SwipeTabs({ children, onSwipe }: { children: ReactNode; onSwipe:
     if (Math.abs(dx) < (s.mouse ? MIN_MOUSE : MIN_TOUCH)) return;
     if (Math.abs(dx) < Math.abs(dy) * SIDEWAYS) return;
     if (Platform.OS !== 'web') Haptics.selectionAsync();
+    // A mouse button released after a drag still "clicks" whatever card it started on; swallow that one click.
+    if (s.mouse) swallowClick.current = true;
     // Finger moves left: the next tab comes in from the right.
     cb.current(dx < 0 ? 1 : -1);
   };
@@ -74,7 +77,10 @@ export function SwipeTabs({ children, onSwipe }: { children: ReactNode; onSwipe:
     };
     const ts = (e: TouchEvent) => (e.touches.length === 1 ? begin(e.touches[0].clientX, e.touches[0].clientY, e.target, false) : (start.current = null));
     const te = (e: TouchEvent) => e.changedTouches[0] && end(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
-    const md = (e: MouseEvent) => e.button === 0 && begin(e.clientX, e.clientY, e.target, true);
+    const md = (e: MouseEvent) => {
+      swallowClick.current = false;
+      if (e.button === 0) begin(e.clientX, e.clientY, e.target, true);
+    };
     const mu = (e: MouseEvent) => {
       if (!start.current?.mouse) return;
       // A sideways mouse drag also selects text; clear it if the drag became a swipe.
@@ -88,14 +94,22 @@ export function SwipeTabs({ children, onSwipe }: { children: ReactNode; onSwipe:
     el.addEventListener('touchstart', ts, { passive: true });
     el.addEventListener('touchend', te, { passive: true });
     el.addEventListener('touchcancel', cancel, { passive: true });
+    const click = (e: MouseEvent) => {
+      if (!swallowClick.current) return;
+      swallowClick.current = false;
+      e.stopPropagation();
+      e.preventDefault();
+    };
     el.addEventListener('mousedown', md);
     window.addEventListener('mouseup', mu);
+    window.addEventListener('click', click, true);
     return () => {
       el.removeEventListener('touchstart', ts);
       el.removeEventListener('touchend', te);
       el.removeEventListener('touchcancel', cancel);
       el.removeEventListener('mousedown', md);
       window.removeEventListener('mouseup', mu);
+      window.removeEventListener('click', click, true);
     };
   }, []);
 
@@ -116,7 +130,9 @@ export function SwipeTabs({ children, onSwipe }: { children: ReactNode; onSwipe:
         };
 
   return (
-    <View ref={box as never} style={{ flex: 1 }} {...native}>
+    // On the web, dragging across the app shouldn't select its text, the same as in a native app.
+    // Inputs keep their own selection.
+    <View ref={box as never} style={[{ flex: 1 }, Platform.OS === 'web' && ({ userSelect: 'none' } as object)]} {...native}>
       {children}
     </View>
   );
