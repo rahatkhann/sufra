@@ -7,13 +7,13 @@ export const ME = 'u_omar';
 
 export const users: User[] = [
   { id: 'u_omar', name: 'Omar Haddad', handle: 'omar', school: 'USC', year: "'28", bio: 'Will drive 40 minutes for good shawarma.', tint: '#C9B79C' },
-  { id: 'u_yasa', name: 'Yasa', handle: 'yasa', school: 'USC', year: "'28", bio: 'Birria evangelist. Ask me about consommé.', tint: '#D9A68C' },
-  { id: 'u_moussa', name: 'Moussa Ba', handle: 'moussa', school: 'USC', year: "'28", bio: 'Thieboudienne or nothing.', tint: '#9FB0A0' },
-  { id: 'u_rahat', name: 'Rahat Khan', handle: 'rahat', school: 'USC', year: "'28", bio: 'Biryani ranker. Strong opinions on raita.', tint: '#C4A9C9' },
-  { id: 'u_mohammed', name: 'Mohammed', handle: 'mohammed', school: 'USC', year: "'28", bio: 'Late-night wings, early-morning regret.', tint: '#A9BCD0' },
-  { id: 'u_ahmed', name: 'Ahmed', handle: 'ahmed', school: 'USC', year: "'28", bio: 'Building Sufra. Rating everything.', tint: '#D8C27E' },
-  { id: 'u_layla', name: 'Layla Mansour', handle: 'laylam', school: 'UCLA', bio: 'Dessert first, always.', tint: '#E0B4B4' },
-  { id: 'u_hamza', name: 'Hamza Qureshi', handle: 'hamzaq', school: 'USC', bio: 'Smash burgers and second opinions.', tint: '#B8C49A' },
+  { id: 'u_yasa', name: 'Amir Mamoon', handle: 'amir', school: 'USC', bio: 'Sufra team.', tint: '#D9A68C' },
+  { id: 'u_moussa', name: 'Azam Modan', handle: 'azam', school: 'USC', bio: 'Sufra team.', tint: '#9FB0A0' },
+  { id: 'u_rahat', name: 'Rahat Khan', handle: 'rahat', school: 'USC', bio: 'Sufra team.', tint: '#C4A9C9' },
+  { id: 'u_mohammed', name: 'Mohammed Oonwala', handle: 'mohammed', school: 'USC', bio: 'Sufra team.', tint: '#A9BCD0' },
+  { id: 'u_ahmed', name: 'Ahmed Atafadeel', handle: 'ahmed', school: 'USC', bio: 'Sufra team.', tint: '#D8C27E' },
+  { id: 'u_layla', name: 'Nadir Ibrahim', handle: 'nadir', school: 'USC', bio: 'Sufra team.', tint: '#E0B4B4' },
+  { id: 'u_hamza', name: 'Moiz Alam', handle: 'moiz', school: 'USC', bio: 'Sufra team.', tint: '#B8C49A' },
   { id: 'u_sumaya', name: 'Sumaya Ali', handle: 'sumaya', school: 'Cal State LA', bio: 'Somali food is underrated. Fight me.', tint: '#C7B08E' },
   { id: 'u_bilal', name: 'Bilal Rahman', handle: 'bilalr', school: 'USC', bio: 'Ramen tourist.', tint: '#9EB5B9' },
   { id: 'u_noor', name: 'Noor Siddiqui', handle: 'noor', school: 'UCLA', bio: 'Collecting chai spots.', tint: '#D4B6A0' },
@@ -21,7 +21,7 @@ export const users: User[] = [
 
 /** Who follows whom. Omar follows the team plus a couple of others. */
 export const follows: Record<string, string[]> = {
-  u_omar: ['u_yasa', 'u_moussa', 'u_rahat', 'u_mohammed', 'u_ahmed', 'u_layla'],
+  u_omar: ['u_yasa', 'u_moussa', 'u_rahat', 'u_mohammed', 'u_ahmed', 'u_layla', 'u_hamza'],
   u_yasa: ['u_omar', 'u_moussa', 'u_ahmed', 'u_rahat'],
   u_moussa: ['u_omar', 'u_yasa', 'u_sumaya'],
   u_rahat: ['u_omar', 'u_ahmed', 'u_mohammed'],

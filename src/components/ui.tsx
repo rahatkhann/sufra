@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Platform, Pressable, Text as RNText, StyleSheet, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 
+import { teamPhotos } from '../data/teamPhotos';
 import { color, font, radius, scoreTone, space } from '../theme';
 import type { User } from '../data/types';
 import { Icon } from './Icon';
@@ -137,7 +138,11 @@ export function Avatar({ user, size = 36, ring }: { user: User; size?: number; r
         borderColor: color.paper,
       }}
     >
-      <RNText style={{ fontFamily: font.semibold, fontSize: size * 0.38, color: color.inkSoft }}>{initials}</RNText>
+      {teamPhotos[user.id] ? (
+        <Image source={teamPhotos[user.id]} style={{ width: size, height: size, borderRadius: size / 2 }} accessibilityLabel={user.name} />
+      ) : (
+        <RNText style={{ fontFamily: font.semibold, fontSize: size * 0.38, color: color.inkSoft }}>{initials}</RNText>
+      )}
     </View>
   );
 }
